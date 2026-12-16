@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0c2443">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <title>Shane’s Shoveling Shitshow</title>
+  <link rel="icon" href="game/art/shane-face.svg">
+  <link rel="stylesheet" href="game/ui.css">
+</head>
+<body>
+<canvas id="village" aria-hidden="true"></canvas>
+<div class="shade"></div>
+<main>
+  <section id="home" aria-label="Main menu">
+    <nav>
+      <button data-do="records"><i data-icon="cup"></i>Records</button>
+      <button data-do="locker"><i data-icon="coat"></i>Locker</button>
+      <button data-do="settings" aria-label="Settings"><i data-icon="settings"></i></button>
+    </nav>
+    <div class="cover">
+      <div class="logo">
+        <h1 aria-label="Shane’s Shoveling Shitshow"><span>SHANE’S</span><span>SHOVELING</span><span>SHITSHOW</span></h1>
+      </div>
+      <canvas id="hero" aria-label="Shane holding the Scoop in a snowy St. John’s street"></canvas>
+      <div class="modes">
+        <button data-do="shift" class="gold big"><i data-icon="shovel"></i>Start shift <i data-icon="arrow"></i></button>
+        <button data-do="rush" class="rush-button"><i data-icon="fish"></i>Cod Rush <span id="rush-best">30 SEC</span></button>
+        <div class="duo">
+          <button data-do="daily"><i data-icon="snow"></i>Daily storm</button>
+          <button data-do="endless"><i data-icon="infinity"></i>Endless</button>
+        </div>
+      </div>
+    </div>
+    <div class="place"><i data-icon="pin"></i> St. John’s, Newfoundland</div>
+  </section>
+  <section id="play" hidden>
+    <div class="cabinet">
+      <div class="strip">
+        <div><small id="jobNo"></small><strong id="jobName"></strong></div>
+        <button data-do="pause" aria-label="Pause"><i data-icon="pause"></i></button>
+      </div>
+      <div class="stats">
+        <div><small>Score</small><b id="score">0</b></div>
+        <div><small>Time</small><b id="timer">45</b></div>
+        <div><small id="goalLabel">Clear</small><b id="progress">0%</b></div>
+        <div><small id="livesLabel">Lives</small><b id="lives">♥♥♥</b></div>
+      </div>
+      <div class="field">
+        <canvas id="board" tabindex="0" width="648" height="906" aria-label="Drag or move with WASD or arrows to dig. Release to throw snow. P pauses."></canvas>
+      </div>
+      <div class="controlrow">
+        <div id="stick" role="group" aria-label="Move and dig"><span></span></div>
+        <div class="help">
+          <div id="hint"></div>
+          <div class="meter"><small id="meterName">Stamina</small><div><b id="power"></b></div><strong id="snowball"></strong></div>
+        </div>
+      </div>
+    </div>
+    <aside class="side left"><small id="address"></small><h2 id="sideTitle"></h2><p id="brief"></p><div class="rule"></div><small id="bonusLabel">Bonus medal</small><p id="trick"></p></aside>
+    <aside class="side right"><small>On the job</small><div id="loadout"></div><div class="rule"></div><small>Controls</small><p>Drag or use <b>WASD / arrows</b> to dig. Stop to throw a snowball. Hold <b>Space</b> to dig in place.</p></aside>
+  </section>
+  <div id="modal" hidden><section id="panel" role="dialog" aria-modal="true" tabindex="-1" aria-labelledby="heading"></section></div>
+  <div id="toast" role="status" hidden></div>
+</main>
+<script src="game/content.js"></script>
+<script src="game/save.js"></script>
+<script src="game/arcade.js"></script>
+<script src="game/shift.js"></script>
+<script src="game/input.js"></script>
+<script src="game/sound.js"></script>
+<script src="game/art.js"></script>
+<script src="game/main.js"></script>
+</body>
+</html>

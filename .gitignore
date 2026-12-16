@@ -1,0 +1,10 @@
+# Local metadata and installed dependencies
+.DS_Store
+node_modules/
+
+# Generated distribution and release archives
+/dist/
+/*.zip
+
+# Early design prototype, retained locally
+/concept/

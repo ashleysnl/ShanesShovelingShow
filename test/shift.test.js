@@ -1,0 +1,163 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import '../game/content.js';
+import '../game/save.js';
+import '../game/arcade.js';
+import '../game/shift.js';
+const {Job,newRun,X,Y,offers,forecast,gear,load,save,classic,dailyDate}=globalThis.Snow;
+const idle={down:false,x:0,y:0};
+function advance(job,seconds,input=idle){
+  for(let f=0;f<Math.round(60*seconds);f++)job.step(1/60,input);
+}
+function go(job,x,y,hold=.24){
+  const d=Math.hypot(job.p.x-x,job.p.y-y);
+  advance(job,d/82+hold,{point:true,down:true,x,y});advance(job,.06);
+}
+// Give the player the same point-and-drag inputs that a touch screen sends.
+function solve(j){
+  if(j.id===1){go(j,73,103);go(j,143,103)}
+  if(j.id===3)go(j,X(j.buried),Y(j.buried),2.2);
+  for(let n=0;n<280&&j.phase==='play';n++){
+    if(j.plow&&j.p.y>=190){go(j,108,165);continue}
+    let dest=-1,best=Infinity;
+    for(let i=0;i<120;i++){
+      if(!j.active(i)||!j.snow[i]||(j.plow&&Y(i)>190))continue;
+      const d=Math.hypot(j.p.x-X(i),j.p.y-Y(i));
+      if(d<best){best=d;dest=i}
+    }
+    if(dest>=0)go(j,X(dest),Y(dest),.29);
+    else advance(j,.25);
+  }
+  advance(j,2);
+  return j.phase;
+}
+test('a complete shift is winnable on every street with each starter using movement alone',()=>{
+  for(let street=0;street<3;street++)for(const tool of ['scoop','honda','higdon']){
+    const run=newRun('shift','harbour',street,tool);
+    for(;run.index<5;run.index++){
+      const j=new Job(run);
+      assert.equal(solve(j),'won',JSON.stringify([street,tool,run.index,j.t,j.percent,j.bins,j.pulls,j.passes]));
+      assert.ok(j.points>0);
+      if(j.id===1)assert.ok(j.bins.every(b=>b.y===268));
+      if(j.id===2)assert.ok(j.cars.every(Boolean));
+      if(j.id===3)assert.equal(j.pulls,4);
+      if(j.id===4)assert.equal(j.passes,3);
+      const k=offers(run)[0];run.gear[k]++;
+    }
+  }
+});
+test('daily runs match across different unlocks, use Newfoundland midnight and offer no duplicate cards',()=>{
+  assert.equal(dailyDate(new Date('2026-12-16T03:29:59Z')),'2026-12-15');
+  assert.equal(dailyDate(new Date('2026-12-16T03:30:00Z')),'2026-12-16');
+  const a=newRun('daily','2026-12-15',2,'honda'),b=newRun('daily','2026-12-15');
+  for(let i=0;i<5;i++){
+    a.index=b.index=i;
+    assert.deepEqual(forecast(a),forecast(b));assert.deepEqual(offers(a),offers(b));
+    assert.equal(new Set(offers(a)).size,3);
+    const one=new Job(a),two=new Job(b);advance(one,11);advance(two,11);
+    assert.deepEqual(one.snow,two.snow);assert.equal(one.buried,two.buried);
+    const k=offers(a)[2];a.gear[k]++;b.gear[k]++;
+  }
+});
+test('an overheated Honda kicks once, grumbles, then hands back the shovel before it is cool',()=>{
+  const j=new Job(newRun('shift','steam',0,'honda'));j.heat=.999;
+  advance(j,.05,{...idle,down:true});assert.ok(j.fuss>1.2);
+  const x=j.p.x;advance(j,.6,{down:true,x:1,y:0});assert.ok(j.p.x>x);
+  assert.ok(j.fuss>0);
+  advance(j,.9);assert.equal(j.fuss,0);assert.ok(j.cool>0);
+  for(const type of ['grumble','kick','steam'])assert.equal(j.events.filter(e=>e.type===type).length,1);
+  const before=j.snow.reduce((a,b)=>a+b,0);
+  advance(j,.4,{down:true,x:0,y:1});assert.ok(j.snow.reduce((a,b)=>a+b,0)<before);
+  advance(j,2);assert.equal(j.cool,0);
+});
+test('release vents at high heat, snowballs hit, giant balls clear ice and helpers respond',()=>{
+  const j=new Job(newRun('shift','release',0,'honda'));
+  j.held=true;j.heat=.8;advance(j,.02);assert.equal(j.heat,0);assert.equal(j.cool,0);assert.ok(j.percent>0);
+  j.charge=3;j.release();advance(j,.8);assert.ok(j.hits>=1);
+  const run=newRun('shift','roll');run.gear.scoop=3;run.gear.higdon=3;
+  const a=new Job(run);a.charge=5;a.ice.fill(true);a.release();assert.equal(a.helpers.length,2);assert.ok(a.helpers[0].mark);
+  advance(a,.8);assert.ok(a.snow.slice(30,40).every(n=>!n));
+});
+test('a buried Honda and a boss cannot be skipped, and idle play times out',()=>{
+  const run=newRun('shift','clock');run.index=3;const j=new Job(run);
+  j.area(108,180,200);assert.ok(j.snow[j.buried]&&j.snow[110]);advance(j,70);assert.equal(j.phase,'lost');
+  run.index=4;const boss=new Job(run);boss.snow.fill(0);advance(boss,1);assert.equal(boss.phase,'play');
+  advance(boss,50);assert.equal(boss.phase,'lost');assert.equal(boss.passes,3);
+});
+test('endless collisions cost lives and every upgrade pool terminates',()=>{
+  const run=newRun('endless','chaos');const j=new Job(run);j.p.y=253;advance(j,10);
+  assert.equal(run.lives,2);assert.equal(j.bumps,1);
+  for(const k in gear)run.gear[k]=gear[k].length;
+  assert.deepEqual(offers(run),[]);
+});
+test('medals, unlocks and old records coexist without overwriting the original keys',()=>{
+  const data=new Map([['ssa-leaderboard','[{"initials":"ASH","score":9001}]']]);
+  globalThis.localStorage={getItem:k=>data.get(k),setItem:(k,v)=>data.set(k,v)};
+  const p=load();p.medals[0]=7;p.chain=28;p.hits=6;save(p);const q=load();
+  assert.equal(q.stars,3);assert.ok(q.unlocked.includes('honda')&&q.unlocked.includes('bolt'));
+  assert.deepEqual(classic(),[{initials:'ASH',score:9001}]);assert.equal(data.size,2);
+  data.set('shane-2-save','invalid');assert.equal(load().stars,0);
+  delete globalThis.localStorage;
+});
+test('a spare throw targets a remaining drift without recharging itself',()=>{
+  const j=new Job(newRun('shift','drifts'));
+  j.foes=[];j.charge=5;j.release();
+  assert.equal(j.projectiles.length,1);
+  advance(j,.8);
+  assert.ok(j.percent>0);assert.equal(j.charge,0);
+});
+test('steady throttle naturally overheats and dropping the throttle early avoids the kick',()=>{
+  const run=newRun('shift','throttle',0,'honda');
+  const j=new Job(run);advance(j,7,{...idle,down:true});
+  assert.ok(j.events.some(e=>e.type==='kick'));
+  const other=new Job(run);advance(other,4.4,{...idle,down:true});
+  advance(other,1);
+  assert.ok(other.events.some(e=>e.type==='steam'));
+  assert.ok(!other.events.some(e=>e.type==='kick'));
+});
+test('the daily weather stream does not depend on the number of tantrums',()=>{
+  const a=new Job(newRun('daily','2026-12-16')),b=new Job(newRun('daily','2026-12-16'));
+  a.gripes();a.foeRandom();a.gripes();
+  assert.equal(a.rng(),b.rng());
+});
+test('Cod Rush gives every player the same route, waits for movement and lasts 30 seconds',()=>{
+  const a=new Job(newRun('rush','A',2,'honda')),b=new Job(newRun('rush','B',1,'higdon'));
+  assert.deepEqual(a.arcade.school,b.arcade.school);
+  assert.deepEqual(a.gear,b.gear);
+  advance(a,4);assert.equal(a.left,30);
+  for(const f of [...a.arcade.school])go(a,f.x,f.y,.04);
+  assert.ok(a.arcade.riding>0&&a.arcade.rounds===1);
+  a.snow.fill(0);advance(a,5.1);assert.equal(a.arcade.school.length,3);
+  assert.ok(a.snow.some(Boolean));assert.equal(a.phase,'play');
+  advance(a,30);assert.equal(a.phase,'won');assert.equal(a.left,0);
+  assert.ok(Math.abs(a.t-30)<.02);
+});
+test('the fish ride triples clears and caroms once per target, including the bonus',()=>{
+  const j=new Job(newRun('rush','pinball'));
+  j.arcade.riding=4.8;j.clear(60,5);
+  assert.equal(j.points,Math.round(100*1.075*3));
+  j.foes=[];j.snow.fill(0);j.addFoe(58,165,0);j.addFoe(117,165,0);
+  const score=j.points;j.smash(j.foes[0]);
+  for(let i=0;i<120;i++)j.arcade.roll(j,1/60);
+  assert.equal(j.points-score,2250+3500);assert.equal(j.arcade.banks,1);
+  assert.equal(j.arcade.slaps,2);assert.equal(j.arcade.pinballs.length,0);
+});
+test('a close shave requires the blade to pass cleanly and only scores once',()=>{
+  for(const y of [178,231,252]){
+    const j=new Job(newRun('shift','close-shave'));
+    j.p.y=y;j.p.move=true;j.nextPass=0;
+    for(let i=0;i<140;i++)j.storm(1/60);
+    assert.equal(j.arcade.dodges,y===231?1:0);
+    assert.equal(j.points,y===231?1500:0);
+    assert.equal(j.bumps,y===252?1:0);
+  }
+});
+test('old saves get the new stats and can unlock and equip the fish hat',()=>{
+  const data=new Map([['shane-2-save',JSON.stringify({scores:{shift:32000},medals:[7,0,0,0,0]})]]);
+  globalThis.localStorage={getItem:k=>data.get(k),setItem:(k,v)=>data.set(k,v)};
+  const p=load();assert.equal(p.scores.rush,0);assert.equal(p.rides,0);
+  p.rides=1;p.slaps=10;p.dodges=3;p.hat='souvenir';save(p);
+  const q=load();assert.equal(q.hat,'souvenir');assert.equal(q.scores.shift,32000);
+  assert.ok(q.unlocked.includes('royal')&&q.unlocked.includes('flame'));
+  delete globalThis.localStorage;
+});
