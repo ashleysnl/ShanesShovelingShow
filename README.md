@@ -20,6 +20,14 @@ Use P or Escape to pause. Settings includes separate music and effects levels, m
 - **Locker** holds starting equipment, coats, shovel decals, poses and achievements. Earn medals for finishing a job, beating its target time and doing its trick.
 - **Records** keeps separate local bests and links to the original game. Scores are scoped to the browser and site address. File URL storage varies by browser. For old scores, use the same host, port and browser as the original.
 
+### Street antics
+
+- **The Boot Came Off:** Step into a marked deep drift and Shane loses a boot. Hop to where it landed and hold to dig it out.
+- **Garbage Day Bowling:** Move to the green **BOWL** marker and release. Steer the rolling snowball by dragging left or right, or with A/D or the arrow keys. Hit all three bins and a neighbour rolls out one more.
+- **The Snowman Union:** After two snowmen go down, look for the picket line. Pick up the fallen carrot and bring it to the union. They’ll clear a strip of driveway for you.
+
+These are optional in a shift, Daily Storm or Endless; Cod Rush and the ridge bonus keep their own rules.
+
 ### The Honda
 
 Earn three medals to unlock the Honda as a starter, choose it as a shift upgrade, or dig it out on the fourth job. Keep the throttle down until it overheats to see Shane lose his temper. He can still dodge while he kicks it. He uses the shovel during cooldown. Release while the heat gauge is red to vent steam and clear snow instead.

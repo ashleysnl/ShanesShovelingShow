@@ -50,6 +50,7 @@
       this.nextWeather=5;this.nextFoe=17;this.nextGust=7;this.gust=0;this.wind=1;
       this.nextQuip=9;this.beep=0;this.ending=0;this.turbo=false;
       this.arcade=new Snow.Arcade(this);
+      this.antics=new Snow.Antics(this);
       this.groups=this.arcade.rush?[[0,9]]:id===1?[[1,3],[6,8]]:id===2?[[0,3],[6,9]]:id===0?[[3,6]]:[[2,7]];
       for(let i=0;i<120;i++){
         this.lane[i]=this.groups.findIndex(([a,b])=>i%10>=a&&i%10<=b);
@@ -124,9 +125,11 @@
       if(!this.foes.includes(f))return;
       this.foes.splice(this.foes.indexOf(f),1);this.hits++;this.points+=(this.arcade.riding||bank)?2250:750;this.arcade.smash(this,f,bank);
       this.burst(f.x,f.y-12,22,4);this.emit('pop');if(!this.arcade.riding&&!bank)this.say(['GET ON WITH YA!','SNOWMAN DOWN!','RIGHT IN THE CARROT!'][this.hits%3],1.05);
+      this.antics.onSmash(this,f);
     }
     release(){
       const {p,gear:g}=this;
+      if(this.antics.launch(this))return;
       if(this.blower&&this.heat>.59&&!this.cool){
         this.heat=0;this.area(p.x,p.y,30+g.honda*8);this.say('STEAM CLEAN!');this.emit('steam');
       }
@@ -183,14 +186,14 @@
     player(dt,input){
       const {p,gear:g}=this;
       this.turbo=(!!g.feast&&this.t%12<5)||this.arcade.riding>0;
-      const active=input.down&&!this.stun;
+      const active=input.down&&!this.stun&&!this.antics.bowling;
       const dx=input.point?input.x-p.x:input.x*10,dy=input.point?input.y-p.y:input.y*10;
       p.move=active;
       if(active){
         const turning=g.scoop>=2&&dx*p.ux+dy*p.uy<-.4;
         if(turning)this.turn=.14;
         this.turn=Math.max(0,(this.turn||0)-dt);
-        const v=(this.turbo?121:83)*(this.turn?.54:1)*(this.stamina<=.12?.72:1);
+        const v=(this.turbo?121:83)*(this.turn?.54:1)*(this.stamina<=.12?.72:1)*(this.antics.sock?.79:1);
         walk(p,dx,dy,v*dt);
         if(this.gust>0)p.x=clamp(p.x+this.wind*13*dt,41,175);
       }
@@ -199,7 +202,7 @@
         if(before>.86&&this.fuss<=.86){this.emit('kick');this.burst(p.x+this.kickDir*14,p.y-6,14,3);this.shake=.12}
         this.held=false;this.heat=Math.max(0,this.heat-dt*.36);return;
       }
-      if(this.held&&!active&&!this.stun)this.release();
+      if(this.held&&!active&&!this.stun&&!this.antics.bowling)this.release();
       this.held=active;this.idle=active?0:this.idle+dt;
       if(!this.arcade.rush&&this.id===0&&this.idle>3.8){this.idle=0;this.emit('horn');this.say('NAN: B–4 I DIE, B’Y!')}
       const blower=this.blower&&!this.cool;
@@ -389,6 +392,8 @@
         if(this.t<3&&!this.percent)return 'Drag or use arrows to catch three fish!';
         return 'Catch '+(3-this.arcade.total%3)+' more for Cod Mode!';
       }
+      const anticHint=this.antics.hint(this.p,this.t);
+      if(anticHint)return anticHint;
       if(this.id===1&&this.bins.some(b=>!b.rolling))return 'Touch both bins, then clear their lanes.';
       if(this.id===3&&this.pulls<4)return 'Dig on the exhaust puffs • '+this.pulls+'/4 pulls';
       if(this.id===4&&this.passes<3)return 'Dodge the plow • '+this.passes+'/3 passes';
@@ -421,7 +426,7 @@
       this.t+=dt;this.left=Math.max(0,this.left-dt);
       for(const k of ['stun','shake','chain','bannerTime','throwTime','scrape','cool','gust','beep'])this[k]=Math.max(0,this[k]-dt);
       if(!this.chain)this.combo=0;
-      this.player(dt,input);this.arcade.advance(this,dt);this.shots(dt);this.crew(dt);this.enemies(dt);this.storm(dt);this.count();
+      this.player(dt,input);this.antics.step(this,dt,input);this.arcade.advance(this,dt);this.shots(dt);this.crew(dt);this.enemies(dt);this.storm(dt);this.count();
       if(this.arcade.rush){
         if(this.left<1e-6){this.left=0;this.phase='won';this.emit('win')}
         return;

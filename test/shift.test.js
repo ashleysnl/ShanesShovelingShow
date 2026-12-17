@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import '../game/content.js';
 import '../game/save.js';
 import '../game/arcade.js';
+import '../game/antics.js';
 import '../game/shift.js';
 const {Job,newRun,X,Y,offers,forecast,gear,load,save,classic,dailyDate}=globalThis.Snow;
 const idle={down:false,x:0,y:0};
@@ -215,4 +216,49 @@ test('Bev and Kev peel out once each before the job recap',()=>{
   advance(j,1.25);assert.equal(j.events.filter(e=>e.type==='peel').length,0);
   advance(j,.15);assert.equal(j.events.filter(e=>e.type==='peel').length,2);
   advance(j,.8);assert.equal(j.phase,'won');assert.equal(j.events.filter(e=>e.type==='peel').length,2);
+});
+
+test('the deep drift steals one boot, shuffles its drop, and pays only once on recovery',()=>{
+  const j=new Job(newRun('shift','boots')), k=new Job(newRun('shift','other boots'));
+  for(const x of [j,k]){
+    advance(x,2.05);go(x,x.antics.drift.x,x.antics.drift.y,.06);
+    assert.ok(x.antics.sock);
+  }
+  assert.notDeepEqual([j.antics.boot.x,j.antics.boot.y],[k.antics.boot.x,k.antics.boot.y]);
+  const {x,y}=j.antics.boot;
+  go(j,x,y,.5);assert.ok(j.antics.bootDone&&!j.antics.sock);
+  go(j,j.antics.drift.x,j.antics.drift.y,.35);assert.ok(!j.antics.sock);
+});
+
+test('bowling steers with pointer and keyboard and a strike earns the extra bin',()=>{
+  const j=new Job(newRun('shift','bowling')), b=j.antics.bowl;
+  advance(j,2.05);go(j,b.x,b.y,.12);assert.ok(b.ball);
+  assert.match(j.hint(),/Steer/);
+  const moveX=x=>({down:true,point:true,x,y:220});
+  while(b.ball.y<200)advance(j,1/60,moveX(b.x));
+  assert.ok(b.pins[0].hit);
+  while(b.ball.y<222)advance(j,1/60,moveX(b.pins[1].x));
+  assert.ok(b.pins[1].hit);
+  while(b.ball.y<238)advance(j,1/60,moveX(b.x));
+  assert.ok(b.strike);assert.equal(b.pins.length,4);
+  while(b.ball&&b.ball.y<275)advance(j,1/60,moveX(b.pins[3].x));
+  assert.ok(b.pins[3].hit);
+  advance(j,1);assert.equal(b.state,'done');
+  assert.ok(j.points>=1600);
+  const k=new Job(newRun('shift','bowl-keyboard')), kb=k.antics.bowl;
+  advance(k,2.05);go(k,kb.x,kb.y);
+  const x=kb.ball.x;
+  advance(k,.12,{down:true,x:1,y:0});
+  assert.ok(kb.ball.x>x+6);
+});
+
+test('the union waits for its carrot, clears an active strip, and disbands',()=>{
+  const j=new Job(newRun('shift','union')), u=j.antics.union;
+  j.smash(j.foes[0]);assert.equal(u.state,'quiet');
+  j.smash(j.foes[0]);assert.equal(u.state,'march');assert.ok(u.carrot);
+  advance(j,.4);go(j,u.carrot.x,u.carrot.y,.1);assert.equal(u.state,'carried');
+  go(j,u.x,u.y,.1);assert.equal(u.state,'help');assert.ok(u.sweep.length);
+  assert.ok(u.sweep.every(({x,y})=>j.snow[Snow.cell(x,y)]===0));
+  advance(j,2);assert.equal(u.state,'done');
+  for(const m of ['rush','bonus'])assert.ok(!new Job(newRun(m,'union')).antics.enabled);
 });
