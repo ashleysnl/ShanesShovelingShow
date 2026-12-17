@@ -6,6 +6,8 @@ Each address changes what a clear driveway means. The opening job teaches lane c
 
 There are three streets. Snow gets deeper, deadlines tighten and weather escalates. A daily storm uses a St. John’s date seed, independent draws for forecasts, offers, foes and complaints, and fixed simulation steps. Cosmetic particles and synthesized noise have no effect on results. Endless keeps upgrades and scales deadlines and snowfall with the wave. The difficulty ramp has a ceiling.
 
+The post-shift bonus starts nearly clear. The last patches trigger one warned plow pass, which lays a fresh curb ridge and starts a separate 12-second cleanup clock. It never changes shift medals, lives, records or unlocks.
+
 ## Builds
 
 Each job offers one upgrade from three cards while enough options remain. The Scoop grows into Double Wide and Curling Club. Higdon can mark a target and bring the Night Crew. The Honda gets Hot Start and Full Throttle, with an overheat burst at the final tier. A helper widens the discharge pattern. A giant rolling ball sweeps a row when it crosses ice. Breakfast gives five seconds of turbo in every twelve and Municipal Revenge sends plow snow back.

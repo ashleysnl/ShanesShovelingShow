@@ -4,7 +4,7 @@ Open **index.html** to play. The game is self-contained, with a new illustrated 
 
 ## Cod Rush
 
-Choose **Cod Rush** for a 30-second round. The clock waits for your first move. All players start with the Scoop and the same sequence of golden fish. Chase three to ride a giant cod, then steer into snowmen to send them bouncing across the driveway. Fresh snow keeps falling. Your results show a personal best, rank and distance to the next rank. One tap starts another attempt.
+Choose **Cod Rush** for a 30-second round. The clock waits for your first move. All players start with the Scoop and the same sequence of golden fish. Chase three to ride a giant cod, then steer into snowmen to send them bouncing across the driveway. Fresh snow keeps falling. Your results show a personal best, rank and distance to the next rank. One tap starts another attempt. The first run teaches movement and fish catches in place. Share the scorecard for a rematch on the same route; hosted copies include a play link.
 
 Golden cod also appear in ordinary jobs. Catch three for 4.8 seconds of faster digging and triple points on snow clears and snowmen. A snowman that bounces into another pays an extra 1,250 points. The close-shave bonus is worth 1,500 points for digging just above the red danger zone as a plow passes without hitting you. The locker has a floppy fish hat, a crown and a flame decal to earn.
 
@@ -14,7 +14,7 @@ Drag across the driveway or use the arrow keys or WASD. Shane digs as you move. 
 
 Use P or Escape to pause. Settings includes separate music and effects levels, mute, reduced motion, and an optional joystick. Leaving the window pauses the job.
 
-- **Start shift** takes you through Nan’s Late for Bingo, Bin Day, The Shared Driveway, Where’s the Honda? and The Last Pass. A missed deadline costs one of three lives. Choose an upgrade between jobs. Beat a street to open the next one.
+- **Start shift** takes you through Nan’s Late for Bingo, Bin Day, The Shared Driveway, Where’s the Honda? and The Last Pass. A missed deadline costs one of three lives. Choose an upgrade between jobs. Beat a street to open the next one. A finished shift also opens the optional **Buddy Just Plowed Me In** bonus: hear the horn, get uphill, then cut a lane through the fresh ridge in 12 seconds.
 - **Daily storm** gives everyone the same starting Scoop, weather and upgrade draws for matching choices. The date rolls over at midnight in St. John’s. Copy a result from the end screen to share it yourself.
 - **Endless** cycles through harder waves. Getting plowed costs a life here too. See how long you last.
 - **Locker** holds starting equipment, coats, shovel decals, poses and achievements. Earn medals for finishing a job, beating its target time and doing its trick.

@@ -34,9 +34,9 @@
   const row=(s,n)=>'<div class="line"><span>'+s+'</span><strong>'+n+'</strong></div>';
   const badge=(s,on)=>'<div class="award '+(on?'yes':'')+'">'+icon(on?'star':'snow')+s+'</div>';
   const gearName=(key,n)=>gear[key][n-1][0];
-  const jobLabel=()=>run.mode==='endless'?'Wave '+(run.index+1):'Job '+(run.index+1)+' / 5';
+  const jobLabel=()=>run.mode==='bonus'?'Bonus job':run.mode==='endless'?'Wave '+(run.index+1):'Job '+(run.index+1)+' / 5';
   let run,job,screen='home',back='home',selection=null,shareText='',toastTimer,ready=false;
-  let newUnlocks=[],completed=false,previousRecord=0;
+  let newUnlocks=[],completed=false,previousRecord=0,rushTutorial=false;
   const controls=new Snow.Controls(board,$('#stick'),escape,()=>screen==='play');
   function persist(){
     if(!Snow.save(prefs))toast('Storage unavailable. Progress lasts for this visit.');
@@ -74,9 +74,13 @@
   function makeRun(mode){
     const seed=mode==='daily'?dailyDate():Date.now().toString(36);
     run=newRun(mode,seed,prefs.street,prefs.tool);
-    previousRecord=mode==='daily'?(prefs.days[seed]||0):prefs.scores[mode];
+    previousRecord=mode==='bonus'?0:mode==='daily'?(prefs.days[seed]||0):prefs.scores[mode];
     newUnlocks=[];completed=false;job=null;
-    if(mode==='rush')begin();else brief();
+    if(mode==='rush')begin();
+    else if(mode==='bonus'){
+      const s=forecast(run);
+      dialog('brief','Bonus job',s.title,'<p>'+s.brief+'</p>'+gold('begin','Finish the driveway '+icon('arrow')));
+    }else brief();
   }
   function selectOptions(name,values){
     return '<div class="selects">'+values.map(([id,label])=>'<button class="select" data-do="equip" data-key="'+name+'" data-value="'+id+'" aria-pressed="'+(prefs[name]===id)+'">'+label+'</button>').join('')+'</div>';
@@ -101,7 +105,9 @@
     job=new Job(run);view('play');acc=0;last=performance.now();
     const rush=job.arcade.rush;
     play.classList.toggle('rush',rush);
-    write('#goalLabel',rush?'Fish':'Clear');write('#livesLabel',rush?'Target':'Lives');
+    rushTutorial=rush&&!prefs.rushSeen;
+    $('#rush-lesson').hidden=!rushTutorial;
+    write('#goalLabel',rushTutorial?'Clear':rush?'Fish':'Clear');write('#livesLabel',rush?'Target':'Lives');
     write('#bonusLabel',rush?'Bonus trick':'Bonus medal');
     $('#jobNo').textContent=rush?'30-second score chase':jobLabel()+' · '+weather[job.spec.sky];
     $('#jobName').textContent=job.spec.title;
@@ -189,7 +195,8 @@
     return '<div class="options">'+['Job done',Math.round(job.t*10)/10+'s / '+job.spec.par+'s target',job.spec.trick].map((s,i)=>badge(s,job.medals&(1<<i))).join('')+'</div>';
   }
   function finish(){
-    if(job.arcade.rush){bank(true);summary();return}
+    if(job.ridge){bonusResult();return}
+    if(job.arcade.rush){prefs.rushSeen=true;bank(true);summary();return}
     const won=job.phase==='won';
     if(!won&&run.lives>0)run.lives--;
     completed=won&&!job.endless&&run.index===4;
@@ -216,21 +223,33 @@
       }).join('')+'</div>':'<p>Every upgrade fitted. Give ’er!</p>'+gold('begin','Head out'))+
       '<p class="note">Equipped · '+Object.keys(gear).filter(k=>run.gear[k]).map(k=>gearName(k,run.gear[k])).join(' / ')+'</p>',null);
   }
+  function bonusResult(){
+    const won=job.phase==='won';
+    dialog('summary','Bonus job · Buddy Just Plowed Me In',won?'Driveway’s open!':'Snowed in!',
+      '<p>'+(won?job.spec.win:'That ridge isn’t going anywhere on its own.')+'</p>'+
+      gold('again','Try the bonus again')+btn('home','Main menu'),'home');
+  }
   function rushResult(){
     const score=run.score;
     const {rank,ranks}=Snow;
     const tier=rank(score),next=ranks[tier+1];
     const progress=next?100*(score-ranks[tier][0])/(next[0]-ranks[tier][0]):100;
-    shareText='Shane’s Shoveling Shitshow • Cod Rush\n'+ranks[tier][1]+' • '+num(score)+' points • '+job.arcade.slaps+' fish slaps';
+    const card=Snow.rushCard(score,job.arcade,location.href);
+    shareText=card.text;
     dialog('summary','Cod Rush · '+(score>previousRecord?'New personal best!':'Time’s up'),ranks[tier][1],
-      '<div class="scoreline"><b>'+num(score)+'</b> points</div>'+
+      '<div class="brag-card"><div class="eyebrow">Shane’s Shoveling Shitshow · Cod Rush</div>'+
+      '<div class="scoreline"><b>'+num(score)+'</b> points</div><p>'+card.stat+'</p>'+
+      (card.url?'<a id="rematch">Play the same run</a>':'')+'</div>'+
       '<div class="rank-track"><div style="width:'+progress+'%"></div></div>'+
       '<p class="note">'+(next?num(next[0]-score)+' more points for '+next[1]:'Top rank! You’re the stuff of harbour legend.')+'</p>'+
       row('Personal best',num(prefs.scores.rush))+row('Gold cod caught',job.arcade.total)+row('Longest combo',run.best+'×')+
       rewards()+gold('again','Another 30 seconds '+icon('arrow'))+
-      '<div class="duo">'+btn('copy','Copy result')+btn('home','Main menu')+'</div>','home');
+      '<div class="duo">'+btn('share','Share scorecard')+btn('copy','Copy scorecard')+'</div>'+
+      btn('home','Main menu','full subtle'),'home');
+    if(card.url)$('#rematch').href=card.url;
   }
   function summary(){
+    if(job.ridge){bonusResult();return}
     if(job.arcade.rush){rushResult();return}
     const daily=run.mode==='daily';
     const tally=run.marks.map(m=>[1,2,4].map(k=>m&k?'★':'☆').join('')).join(' ');
@@ -241,7 +260,8 @@
       row('Medals',run.earned)+row('Best combo',run.best+'×')+
       (completed?'<p>'+job.spec.win+'</p>'+medalList():'')+
       (completed&&run.mode==='shift'&&run.street<2?'<p><b>Next street</b> · '+streets[run.street+1]+' is ready for a tougher shift.</p>':'')+
-      rewards()+gold('again','Run it back')+'<div class="duo">'+btn('copy','Copy result')+btn('home','Main menu')+'</div>','home');
+      (completed&&run.mode==='shift'?gold('bonus','Bonus job: Buddy Just Plowed Me In '+icon('arrow')):'')+
+      rewards()+btn('again','Run it back','full')+'<div class="duo">'+btn('copy','Copy result')+btn('home','Main menu')+'</div>','home');
   }
   function escape(){
     if(screen==='play')pause();else if(screen==='pause')resume();
@@ -256,7 +276,7 @@
   }
   const actions={
     home:goHome,rush:()=>makeRun('rush'),shift:()=>makeRun('shift'),daily:()=>makeRun('daily'),endless:()=>makeRun('endless'),
-    settings,records,locker,pause,resume,begin,shop,
+    settings,records,locker,pause,resume,begin,shop,bonus:()=>makeRun('bonus'),
     back:()=>back==='pause'?pauseFromSettings():goHome(),
     again:()=>makeRun(run.mode),
     upgrade:k=>{if(selection?.includes(k)){run.gear[k]++;selection=null;begin()}},
@@ -275,7 +295,14 @@
         gold('cancel','Keep playing')+btn('leave','End run','full subtle'),'cancel');
     },
     cancel:cancelQuit,
-    leave:()=>{if(quitFrom==='pause'){run.score+=job.points;job.points=0;bank(false)}summary()},
+    leave:()=>{if(!job.ridge&&quitFrom==='pause'){run.score+=job.points;job.points=0;bank(false)}summary()},
+    share:async()=>{
+      if(navigator.share){
+        try{await navigator.share({title:'Cod Rush scorecard',text:shareText});return}
+        catch(e){if(e.name==='AbortError')return}
+      }
+      await actions.copy();
+    },
     copy:async()=>{
       try{await navigator.clipboard.writeText(shareText);toast('Result copied')}
       catch{
@@ -315,7 +342,11 @@
     const j=job,heat=j.blower;
     write('#timer',Math.ceil(j.left)+'s');$('#timer').classList.toggle('urgent',j.left<10);
     const a=j.arcade;
-    write('#score',num(run.score+j.points));write('#progress',a.rush?String(a.total):j.percent+'%');
+    const teaching=rushTutorial&&!a.rounds&&!j.plow?.warning;
+    $('#rush-lesson').hidden=!teaching;
+    if(teaching)write('#rush-lesson',Snow.rushLesson({t:j.t,total:a.total}));
+    write('#goalLabel',a.rush&&(!rushTutorial||a.total)?'Fish':'Clear');
+    write('#score',num(run.score+j.points));write('#progress',a.rush&&(!rushTutorial||a.total)?String(a.total):j.percent+'%');
     play.classList.toggle('riding',a.riding>0);
     $('#score').classList.toggle('bumped',a.pulse>.22||a.near>.62);
     if(a.rush)write('#jobName','Cod Rush · '+Snow.ranks[Snow.rank(j.points)][1]);
@@ -324,7 +355,7 @@
       write('#livesLabel',next?'Target':'Best');
       write('#lives',num(next?next[0]:Math.max(previousRecord,j.points)));
     }else write('#lives','♥'.repeat(run.lives)+'♡'.repeat(3-run.lives));
-    write('#hint',j.phase==='celebrate'?j.spec.win:j.hint());
+    write('#hint',teaching?'':j.phase==='celebrate'?j.spec.win:j.hint());
     write('#meterName',heat?'Heat':'Stamina');write('#snowball',j.charge>=3?'● READY':'○'.repeat(3-j.charge)+'●'.repeat(j.charge));
     $('#power').style.transform='scaleX('+(heat?Math.min(1,j.heat):j.stamina)+')';
     $('#power').style.background=heat?j.heat>.58?'#ff7657':'#ffcd53':'#62debe';
@@ -366,5 +397,6 @@
   }
   apply();resize();view('home');window.addEventListener('resize',resize);
   art.ready.then(()=>{ready=true}).catch(()=>toast('Check that the game/art folder is beside the game.'));
+  if(location.hash==='#cod-rush'){history.replaceState(null,'',location.pathname+location.search);makeRun('rush')}
   requestAnimationFrame(frame);
 })();

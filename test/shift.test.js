@@ -161,3 +161,38 @@ test('old saves get the new stats and can unlock and equip the fish hat',()=>{
   assert.ok(q.unlocked.includes('royal')&&q.unlocked.includes('flame'));
   delete globalThis.localStorage;
 });
+
+test('bonus waits for the warning and plow, then starts a twelve-second ridge cleanup',()=>{
+  const run=newRun('bonus','ridge',2,'honda'),j=new Job(run);
+  assert.equal(j.spec.title,'Buddy Just Plowed Me In');assert.equal(j.gear.scoop,1);assert.equal(j.gear.honda,0);
+  assert.equal(j.percent,87);assert.ok(j.snow.slice(100).every(n=>!n));
+  advance(j,2);assert.equal(j.plow,null);assert.equal(j.arcade.school.length,0);
+  j.snow.fill(0);advance(j,.05);
+  assert.equal(j.phase,'play');assert.equal(j.plow.warning,true);
+  assert.equal(j.events.filter(e=>e.type==='horn').length,1);
+  advance(j,1.2);assert.equal(j.plow.warning,true);
+  advance(j,3);
+  assert.equal(j.passes,1);assert.equal(j.phase,'play');
+  assert.ok(j.snow.slice(100).every(n=>n>0));
+  assert.ok(j.left<=12&&j.left>11);
+  for(let i=100;i<120;i++)if(j.active(i))go(j,X(i),Y(i),.18);
+  advance(j,2);
+  assert.equal(j.phase,'won');assert.equal(j.passes,1);assert.deepEqual(run.marks,[]);
+});
+test('the bonus times out and does not schedule another plow pass',()=>{
+  const j=new Job(newRun('bonus','no-cleanup'));
+  j.snow.fill(0);advance(j,18);
+  assert.equal(j.phase,'lost');assert.equal(j.passes,1);assert.equal(j.nextPass,Infinity);
+});
+test('Cod Rush coaches the first catch and shares a hosted rematch, not a local file',()=>{
+  const {rushLesson,rushCard}=Snow;
+  assert.match(rushLesson({t:0,total:0}),/Drag/);
+  assert.match(rushLesson({t:4,total:1}),/1\/3 golden cod/);
+  assert.match(rushLesson({t:9,total:3}),/ricochet/);
+  const a={banks:2,dodges:3,slaps:5,total:7};
+  const hosted=rushCard(45000,a,'https://example.com/game/index.html');
+  assert.equal(hosted.name,'Cod Almighty');assert.equal(hosted.stat,'2 snowman ricochets');
+  assert.match(hosted.text,/example\.com\/game\/index\.html#cod-rush/);
+  for(const href of ['file:///Users/name/game.html','http://localhost:8080','http://192.168.1.2:8080'])
+    assert.equal(rushCard(45000,a,href).url,'');
+});

@@ -7,6 +7,12 @@ globalThis.Snow = (() => {
     ['Where’s the Honda?', 'Find the puffing snowbank. Keep digging there for four pulls, then blast open the whole yellow lane.', 'Start the Honda in 12 seconds', 65, 36, 'Started on the fourth pull. Practically brand new.'],
     ['The Last Pass', 'Dodge three passes by the city’s biggest plow. Clear the lane after the third before it reverses again.', 'Dodge every pass', 49, 38, 'The driver waved. Shane waved back with one finger.']
   ].map(([title,brief,trick,limit,par,win])=>({title,brief,trick,limit,par,win}));
+  const ridgeJob={
+    id:0,sky:0,difficulty:0,title:'Buddy Just Plowed Me In',limit:22,par:18,
+    brief:'Finish the last few patches. When the horn sounds, get uphill, then dig out the fresh ridge at the end of the driveway.',
+    trick:'Stay above the red line',
+    win:'Driveway’s open again. Until buddy comes back.'
+  };
   const streets = ['Jellybean Row','The Battery','Signal Hill'];
   const weather = ['Light flurries','Gale warning','Freezing drizzle','Heavy snow','Whiteout'];
   const modes = {shift:'Neighbourhood shift',daily:'Daily storm',endless:'Endless survival',rush:'Cod Rush'};
@@ -55,11 +61,13 @@ globalThis.Snow = (() => {
     return ['year','month','day'].map(k=>fields.find(f=>f.type===k).value).join('-');
   }
   function newRun(mode,seed,street=0,tool='scoop'){
+    if(mode==='bonus')tool='scoop';
     if(mode==='rush'){street=0;seed='cod-rush-1';tool='scoop'}
     return {mode,seed,street:mode==='daily'?0:street,index:0,score:0,lives:3,earned:0,marks:[],best:0,
       gear:{scoop:0,honda:0,higdon:0,feast:0,revenge:0,[mode==='daily'?'scoop':tool]:1}};
   }
   function forecast(run){
+    if(run.mode==='bonus')return {...ridgeJob};
     if(run.mode==='rush')return {id:0,sky:0,difficulty:0,title:'Cod Rush',brief:'Catch three golden fish to ride the giant cod. Plow through snowmen for triple points. The snow keeps coming.',trick:'Skim just above the red plow zone for a 1,500-point close shave.',limit:30};
     const id=run.mode==='endless'?run.index%5:run.index;
     const rng=random(run.seed+'-weather-'+run.index);

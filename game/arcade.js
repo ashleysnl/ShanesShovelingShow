@@ -8,6 +8,27 @@
     [450000,'Captain Codswallop'],[610000,'Nan’s Favourite']
   ];
   const rank=score=>ranks.filter(([min])=>score>=min).length-1;
+  function rushLesson({t,total}){
+    if(!total)return t<2?'Drag across the snow, or use the arrow keys.':'Steer towards a golden cod.';
+    if(total<3)return total+'/3 golden cod. Catch '+(3-total)+' more!';
+    return 'Ram a snowman to start a ricochet!';
+  }
+  function rushCard(score,a,href){
+    const name=ranks[rank(score)][1];
+    const stat=a.banks?a.banks+' snowman ricochet'+(a.banks===1?'':'s'):
+      a.dodges?a.dodges+' close shave'+(a.dodges===1?'':'s'):
+      a.slaps?a.slaps+' fish slap'+(a.slaps===1?'':'s'):
+      a.total?a.total+' golden cod caught':'30 seconds in the snow';
+    let url='';
+    try{
+      const u=new URL(href);
+      if(/^https?:$/.test(u.protocol)&&u.hostname.includes('.')&&!/^(?:127\.|0\.|192\.168\.|10\.|172\.(?:1[6-9]|2[0-9]|3[01])\.)/.test(u.hostname)&&!(/\.(?:local|localhost|test)$/.test(u.hostname))){
+        u.hash='cod-rush';url=u.href;
+      }
+    }catch{}
+    const text='Shane’s Shoveling Shitshow · Cod Rush\n'+name+' · '+Math.floor(score).toLocaleString('en-CA')+' points\n'+stat+(url?'\nBeat my run: '+url:'');
+    return {name,stat,text,url};
+  }
   class Arcade{
     constructor(job){
       this.rush=job.run.mode==='rush';
@@ -17,7 +38,7 @@
       this.pinballs=[];this.banks=0;this.tier=0;
       this.popups=[];this.debris=[];this.trail=[];this.school=[];
       this.pending=0;this.nextSnow=3.5;this.nextFoe=4;
-      this.route(job);
+      if(!job.ridge)this.route(job);
     }
     route(j){
       const flip=this.rng()<.5;
@@ -114,6 +135,7 @@
     }
     advance(j,dt){
       if(this.pending&&this.ping<.13)this.flush(j);
+      if(j.ridge)return;
       if(this.riding>0){
         this.riding=Math.max(0,this.riding-dt);
         if(!this.riding){
@@ -161,5 +183,5 @@
       }
     }
   }
-  Object.assign(Snow,{Arcade,ranks,rank});
+  Object.assign(Snow,{Arcade,ranks,rank,rushLesson,rushCard});
 })();

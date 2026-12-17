@@ -137,6 +137,9 @@ textarea{width:100%;height:95px;border-radius:10px;background:#081a31;color:var(
 .riding #score,.riding #hint{color:#ffda52}
 .cod-tip,.prize{padding:11px 14px;border-radius:12px;background:#144b60;color:#b7f3ed;font-weight:730;font-size:14px}
 .prize{color:#ffe077;display:flex;align-items:center;gap:10px;background:#514126}
+.rush-lesson{color:var(--gold);font-weight:800;min-height:1.4em}
+.brag-card{padding:12px 14px;margin:8px 0 12px;background:#12384b;border:1px solid #71ebd0;border-radius:14px}
+.brag-card p{margin:4px 0;color:#a7f9e5}.brag-card a{color:var(--gold);text-decoration:underline}
 .rank-track{border-radius:12px;background:#06172d;height:13px;overflow:hidden}
 .rank-track div{height:100%;background:linear-gradient(90deg,#11cbb7,#ffda3b);border-radius:12px;transform-origin:left;animation:fill .55s ease-out}
 @keyframes fill{from{transform:scaleX(0)}}

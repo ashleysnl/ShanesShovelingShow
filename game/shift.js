@@ -17,7 +17,7 @@
       this.run=run;
       this.spec=forecast(run);
       const {id,sky,difficulty,limit}=this.spec;
-      this.id=id;this.rng=random(run.seed+'-'+run.index);
+      this.ridge=run.mode==='bonus';this.id=id;this.rng=random(run.seed+'-'+run.index);
       this.gear=run.gear;this.t=0;this.left=limit;
       this.foeRandom=random(run.seed+'-foes-'+run.index);
       this.gripes=random(run.seed+'-gripes-'+run.index);
@@ -42,8 +42,14 @@
         this.ice[i]=sky===2&&this.rng()<.28;
         this.snow[i]=(id===3&&i>=70?2.25:1)+difficulty*.13+(this.ice[i]?.5:0)+this.rng()*.22;
       }
-      this.addFoe(51,141,14);this.addFoe(164,217,-16);
-      if(difficulty||id>=2)this.addFoe(60,183,20);
+      if(this.ridge){
+        const patches=new Set([35,44,55,65,74,75]);
+        this.snow=this.snow.map((_,i)=>patches.has(i)?.95:0);
+        this.p.y=177;this.nextPass=Infinity;this.nextWeather=Infinity;this.nextFoe=Infinity;
+      }else{
+        this.addFoe(51,141,14);this.addFoe(164,217,-16);
+        if(difficulty||id>=2)this.addFoe(60,183,20);
+      }
       if(this.gear.higdon)this.addHelper(55);
       if(this.gear.higdon>=3)this.addHelper(159);
       this.count();
@@ -259,6 +265,10 @@
         this.nextGust+=9;this.wind=this.rng()<.5?-1:1;this.gust=2;this.emit('gust');
         if(!this.plow)this.say(this.id===1?'THERE GO THE BINS!':this.wind>0?'GALE  → →':'← ←  GALE');
       }
+      if(this.ridge&&this.nextPass===Infinity&&!this.passes&&
+        !this.snow.some((n,i)=>n>0&&this.active(i))){
+        this.nextPass=this.t+1.8;
+      }
       const boss=this.id===4;
       if(!this.plow&&this.t>=this.nextPass-1.8){
         this.plow={x:0,dir:this.passes%2?-1:1,stage:this.passes%3,warning:true,last:-1,boss};
@@ -280,7 +290,7 @@
         for(let r=0;r<depth;r++){
           const i=110+col-r*10;
           if(this.gear.revenge)this.clear(i,5);
-          else if(this.active(i))this.snow[i]=Math.max(this.snow[i],(boss?1.6:1.1)-r*.15);
+          else if(this.ridge||this.active(i))this.snow[i]=Math.max(this.snow[i],(this.ridge?1.9:boss?1.6:1.1)-r*.15);
         }
         this.burst(blade,261,10,this.gear.revenge?3:0);
         if(this.gear.revenge)this.points+=75;
@@ -300,7 +310,11 @@
       }
       if((a.dir===1&&a.x>292)||(a.dir===-1&&a.x< -76)){
         this.plow=null;this.passes++;
-        if(boss&&this.passes===3){
+        if(this.ridge){
+          this.nextPass=Infinity;
+          this.left=12;
+          this.say('BUDDY JUST PLOWED ME IN!',1.5);
+        }else if(boss&&this.passes===3){
           this.nextPass=Infinity;this.left=Math.min(17,this.left);this.say('OPEN THE EXIT!');this.emit('beep');
         }else this.nextPass+=boss?9:Math.max(5.2,8.8-difficulty*.45);
       }
@@ -336,6 +350,10 @@
         if(this.first===1&&this.t>=this.nextQuip){this.nextQuip=this.t+6;this.say('KEV: I’D USE A SHOVEL.')}
         return this.cars.every(Boolean);
       }
+      if(this.ridge){
+        this.trick=!this.bumps;
+        return this.passes===1&&this.percent===100;
+      }
       if(this.id===0)this.trick=this.hits>=2;
       if(this.id===4){this.trick=!this.bumps;if(this.passes<3)return false}
       return this.percent===100&&(this.id!==3||this.pulls===4);
@@ -343,6 +361,7 @@
     hint(){
       if(this.plow?.warning&&this.plow.boss)return ['Wide blade! Get above the red line.','Reverse! Move away from the curb.','Big dump! Get uphill!'][this.plow.stage];
       if(this.plow?.warning)return (this.plow.dir>0?'Plow from the left!':'Reversing from the right!')+' Move up!';
+      if(this.ridge)return this.passes?'Cut a lane through the ridge!':this.plow?'Let the plow pass. Stay uphill.':'Clear the last few patches.';
       if(this.fuss)return 'Shane is having a word with the Honda…';
       if(this.cool)return 'Back to the shovel • Honda cooling';
       if(this.arcade.riding)return this.foes.length?'Ram a snowman. Start a ricochet!':'Mow through snow for triple points!';
