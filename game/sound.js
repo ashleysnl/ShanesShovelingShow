@@ -97,6 +97,11 @@
         case 'horn':
           this.duck=this.ctx.currentTime+1.65;
           for(const d of [0,.23])for(const h of [210,261])n(h,h*.94,.23,'sawtooth',.062,d);break;
+        case 'honk':n(430,395,.13,'square',.06);break;
+        case 'honkReply':n(275,250,.20,'sawtooth',.12);break;
+        case 'honkLong':n(224,185,.65,'sawtooth',.15);n(292,273,.62,'square',.065);break;
+        case 'squawk':n(690,1410,.12,'triangle',.10);n(1150,560,.17,'sawtooth',.051,.11);break;
+        case 'slip':n(211,900,.22,'sine',.14);n(950,160,.24,'sine',.13,.17);break;
         case 'beep':n(920,920,.25,'square',.052);break;
         case 'plow':n(98,32,1.65,'sawtooth',.11);n(520,97,1.7,'noise',.39);break;
         case 'peel':

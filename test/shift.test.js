@@ -262,3 +262,46 @@ test('the union waits for its carrot, clears an active strip, and disbands',()=>
   advance(j,2);assert.equal(u.state,'done');
   for(const m of ['rush','bonus'])assert.ok(!new Job(newRun(m,'union')).antics.enabled);
 });
+
+test('a glancing bank off the bonus bin plays the full domino exactly once',()=>{
+  const j=new Job(newRun('shift','domino')), a=j.antics,b=a.bowl;
+  j.t=3;j.p.x=b.x;j.p.y=b.y;assert.ok(a.launch(j));
+  for(const pin of b.pins)pin.hit=true;
+  a.roll(j,1/60,idle);
+  const extra=b.pins.at(-1),dir=b.x<108?1:-1;
+  const before=j.points;
+  b.extraTime=.5;b.ball.x=extra.x-dir*7;b.ball.y=extra.y-3;
+  a.roll(j,1/60,idle);
+  assert.ok(a.domino);assert.equal(a.domino.wx,dir===1?153:63);assert.equal(b.ball,null);
+  for(let i=0;i<180;i++)a.playDomino(j,1/60);
+  assert.equal(j.points-before,2300);
+  for(const type of ['slip','crash','honkReply'])assert.equal(j.events.filter(e=>e.type===type).length,1);
+});
+
+test('a slow boot rescue attracts the gull; it perches on a miss and drops the boot on a close toss',()=>{
+  const j=new Job(newRun('shift','gull')),a=j.antics;
+  advance(j,2.05);go(j,a.drift.x,a.drift.y,.02);
+  advance(j,1.85);assert.ok(a.gull);assert.equal(a.action(j),'toss');
+  j.p.x=40;j.p.y=260;a.gull.x=170;a.gull.y=104;a.gull.baseline=104;
+  assert.ok(a.press(j));assert.ok(!a.press(j));
+  advance(j,.4);assert.equal(a.gull.state,'perched');
+  j.p.x=a.gull.x-25;j.p.y=a.gull.y+8;
+  assert.ok(a.press(j));advance(j,.4);
+  assert.equal(a.gull,null);assert.ok(a.sock);
+  go(j,a.boot.x,a.boot.y,.45);assert.ok(a.bootDone);
+});
+
+test('Nan answers the first honk and her third blast flattens only the nearest snowman',()=>{
+  const j=new Job(newRun('shift','honk')),a=j.antics;
+  assert.ok(!a.press(j));
+  const target={x:141,y:245},other={x:55,y:122};
+  j.foes=[target,other];j.phase='celebrate';advance(j,.33);
+  assert.equal(a.action(j),'honk');
+  assert.ok(a.press(j));advance(j,.2);
+  assert.equal(j.events.filter(x=>x.type==='honkReply').length,1);
+  assert.ok(a.press(j));assert.ok(a.press(j));assert.ok(!a.press(j));
+  assert.deepEqual(j.foes,[other]);
+  assert.equal(j.events.filter(x=>x.type==='honkLong').length,1);
+  assert.equal(j.hits,0);
+  advance(j,2);assert.equal(j.phase,'won');
+});

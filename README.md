@@ -26,6 +26,10 @@ Use P or Escape to pause. Settings includes separate music and effects levels, m
 - **Garbage Day Bowling:** Move to the green **BOWL** marker and release. Steer the rolling snowball by dragging left or right, or with A/D or the arrow keys. Hit all three bins and a neighbour rolls out one more.
 - **The Snowman Union:** After two snowmen go down, look for the picket line. Pick up the fallen carrot and bring it to the union. They’ll clear a strip of driveway for you.
 
+- **The Neighbourhood Domino:** Get a strike, then clip the blue bonus bin on the side marked with an arrow. Watch what happens at Kev’s window.
+- **Gull Heist:** Take too long to retrieve the boot and a gull grabs it. Get close and tap **Toss at gull** (or press **T**). A miss makes it perch on a bin; get closer and try again.
+- **One More Honk:** As Nan leaves Bingo, tap **Honk back** (or press **H**). One honk gets a reply; three get the big one.
+
 These are optional in a shift, Daily Storm or Endless; Cod Rush and the ridge bonus keep their own rules.
 
 ### The Honda

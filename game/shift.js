@@ -418,9 +418,10 @@
       if(this.phase==='celebrate'){
         const previous=this.ending;
         this.ending+=dt;
+        this.antics.celebrate(this,dt);
         if(this.id===2)this.cars.forEach((_,i)=>this.advanceCar(i,dt));
         else if(this.id!==1&&previous<peelAt&&this.ending>=peelAt)this.emit('peel');
-        if(this.ending>=(this.id===1?1.8:1.98))this.phase='won';
+        if(this.ending>=Math.max(this.id===1?1.8:1.98,this.antics.honkUntil))this.phase='won';
         return;
       }
       this.t+=dt;this.left=Math.max(0,this.left-dt);

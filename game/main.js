@@ -38,6 +38,13 @@
   let run,job,screen='home',back='home',selection=null,shareText='',toastTimer,ready=false;
   let newUnlocks=[],completed=false,previousRecord=0,rushTutorial=false;
   const controls=new Snow.Controls(board,$('#stick'),escape,()=>screen==='play');
+  window.addEventListener('keydown',e=>{
+    if(e.repeat||e.altKey||e.ctrlKey||e.metaKey||screen!=='play')return;
+    const a=job?.antics.action(job);
+    if((a==='honk'&&e.code==='KeyH')||(a==='toss'&&e.code==='KeyT')){
+      e.preventDefault();job.antics.press(job);
+    }
+  });
   function persist(){
     if(!Snow.save(prefs))toast('Storage unavailable. Progress lasts for this visit.');
   }
@@ -314,6 +321,7 @@
   };
   document.addEventListener('click',e=>{
     const el=e.target.closest('button[data-do]');
+    if(el?.dataset.do==='antic'){if(screen==='play')job.antics.press(job);return}
     if(!el||el.disabled)return;
     audio.unlock();audio.play('tap');actions[el.dataset.do]?.(el.dataset.value,el);
   });
@@ -355,7 +363,10 @@
       write('#livesLabel',next?'Target':'Best');
       write('#lives',num(next?next[0]:Math.max(previousRecord,j.points)));
     }else write('#lives','♥'.repeat(run.lives)+'♡'.repeat(3-run.lives));
-    write('#hint',teaching?'':j.phase==='celebrate'?j.spec.win:j.hint());
+    const action=j.antics.action(j);
+    $('#anticAction').hidden=!action;
+    if(action)write('#anticAction',action==='toss'?'Toss at gull (T)':j.antics.honks?'Honk again (H)':'Honk back (H)');
+    write('#hint',teaching?'':j.phase==='celebrate'?(j.antics.honks===3?j.banner:j.spec.win):j.hint());
     write('#meterName',heat?'Heat':'Stamina');write('#snowball',j.charge>=3?'● READY':'○'.repeat(3-j.charge)+'●'.repeat(j.charge));
     $('#power').style.transform='scaleX('+(heat?Math.min(1,j.heat):j.stamina)+')';
     $('#power').style.background=heat?j.heat>.58?'#ff7657':'#ffcd53':'#62debe';
