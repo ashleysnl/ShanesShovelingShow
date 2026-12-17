@@ -89,8 +89,8 @@ function scenery(id=0,street=0){
  for(let i=0;i<2;i++){let x=i?173:0;box(x,258,43,7,'#bedcee',3);box(x,256,43,6,'white',3)}
  box(190,231,4,26,'#765248',1,ink,1);box(181,225,21,13,'#e04638',3,ink,1.4);box(180,223,23,5,milk,2,ink,1);line(196,233,196,219,ink,1.7);box(195,217,8,5,'#f95534',0,ink,1)
 }
-function nan(y,x=108,name="NAN",color="#f1463a"){
- at(x,y);oval(0,12,21,4,'#14284070');for(let i of [-1,1])box(i*15-3,2,6,13,ink,2);
+function nan(y,x=108,name="NAN",color="#f1463a",angle=0,alpha=1){
+ at(x,y,1,angle);c.globalAlpha=alpha;oval(0,12,21,4,'#14284070');for(let i of [-1,1])box(i*15-3,2,6,13,ink,2);
  box(-16,-14,32,24,'#d6373e',6,ink,1.6);box(-13,-11,26,12,'#30577a',4,ink,1.2);
  if(name==='KEV'){
    oval(6,-5,5,5,'#f2a276');box(0,-11,12,4,'#27b8de',2,ink,.6);
@@ -107,6 +107,28 @@ function nan(y,x=108,name="NAN",color="#f1463a"){
  box(-19,-2,38,14,color,4,ink,1.4);box(-12,-1,24,3,'#ff7660',1);
  box(-8,5,16,4,ink,1.6);for(let i of [-1,1]){oval(i*13,5,3,2.5,'#fff7ad',ink,.9);oval(i*13,5,6+Math.sin(now*3),5,'#ffdb5b30')}
  box(-19,10,38,3,'#d4e4ee',1.5,ink,1);box(-6,9,12,5,milk,1,ink,.8);txt(name,0,13,4,ink,'');out()
+}
+function departingCar(x,dir,time,name,color,reduced){
+ const p=Snow.carExit(x,dir,time);
+ if(p.spray&&!reduced){
+   for(let i=0;i<11;i++){
+     const spread=(1-p.spray)*37;
+     oval(p.x-dir*(14+(i%5)*4+spread),p.y+8+rand(i+7)*10-spread*rand(i+40)*.35,
+       2+(i%3)*p.spray,1+(i%2),i%2?'#e4faffb0':'#ffffffcc');
+   }
+ }
+ if(p.side<1)nan(p.y,p.x,name,color,p.angle,1-p.side);
+ if(!p.side)return;
+ at(p.x,p.y,1,0,dir);c.globalAlpha=p.side;
+ oval(0,10,22,3,'#14284070');
+ path('M-20 3L-20 -2L-13 -5L-6 -13L8 -13L16 -5L21 -3L21 5L-20 5Z',color,ink,1.4);
+ path('M-11 -5L-6 -11L7 -11L13 -5Z','#30577a',ink,.8);
+ line(1,-10,1,-5,ink,1.1);
+ oval(5,-8,2.8,2.8,'#fac69a');
+ box(17,-3,4,3,'#fff7ad',1);box(-20,-2,3,3,'#fb573f',1);
+ box(-21,3,43,2,'#d4e4ee',1);
+ for(const wheel of [-12,12]){oval(wheel,5,4.5,4.5,ink);oval(wheel,5,2,2,'#9ab4cf')}
+ out();
 }
 function frosty(x,y){
  at(x,y,1,Math.sin(now*5+x)*.1);oval(0,0,11,3,'#41638560');
@@ -485,10 +507,11 @@ function board(canvas,j,prefs,time){
     out();
   }
   if(j.id===2){
-    nan(76+j.cars[0],66,'BEV','#ef5460');nan(76+j.cars[1],150,'KEV','#2393db');
+    departingCar(66,-1,j.cars[0],'BEV','#ef5460',prefs.reduced);
+    departingCar(150,1,j.cars[1],'KEV','#2393db',prefs.reduced);
   }else if(j.arcade.rush){
     at(108,69);box(-23,-14,46,28,'#0e2748',4,ink,2);cod(1,-1,1.32,0,1);out()
-  }else if(j.id!==1)nan(76+j.ending*149,108,j.id===0?'NAN':'BYE');
+  }else if(j.id!==1)departingCar(108,1,j.ending,j.id===0?'NAN':'BYE','#f1463a',prefs.reduced);
   for(const f of j.foes)frosty(f.x,f.y);
   for(const b of j.arcade.pinballs){
     at(b.x,b.y-9,1,prefs.reduced?0:b.spin);

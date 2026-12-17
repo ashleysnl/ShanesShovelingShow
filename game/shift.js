@@ -12,6 +12,20 @@
     p.x=clamp(p.x+p.ux*Math.min(distance,d),40,176);
     p.y=clamp(p.y+p.uy*Math.min(distance,d),96,261);
   }
+  // Canvas coordinates: garage y=76, curb y=263, travel lane y=278.
+  const peelAt=1.29;
+  function carExit(x,dir,time){
+    const approach=.96,arc=.33,r=17;
+    if(time<=approach)return {x,y:76+185*Math.max(0,time)/approach,angle:0,dir,side:0,spray:0};
+    if(time<peelAt){
+      const a=(time-approach)/arc*Math.PI/2;
+      return {x:x+dir*r*(1-Math.cos(a)),y:261+r*Math.sin(a),angle:-dir*a,dir,
+        side:clamp((a/Math.PI*2-.35)/.55,0,1),spray:0};
+    }
+    const t=time-peelAt;
+    return {x:x+dir*(r+84*t+250*t*t),y:278,angle:-dir*Math.PI/2,dir,side:1,
+      spray:t<.36?1-t/.36:0};
+  }
   class Job {
     constructor(run){
       this.run=run;
@@ -319,6 +333,12 @@
         }else this.nextPass+=boss?9:Math.max(5.2,8.8-difficulty*.45);
       }
     }
+    advanceCar(j,dt){
+      const previous=this.cars[j];
+      if(!previous)return;
+      this.cars[j]+=dt;
+      if(previous<peelAt&&this.cars[j]>=peelAt)this.emit('peel');
+    }
     objectives(dt){
       if(this.id===1){
         for(const [j,b] of this.bins.entries()){
@@ -337,9 +357,9 @@
       }
       if(this.id===2){
         for(let j=0;j<2;j++){
-          if(this.cars[j]){this.cars[j]+=dt*96;continue}
+          if(this.cars[j]){this.advanceCar(j,dt);continue}
           if(this.remaining[j]===0){
-            this.cars[j]=1;this.emit('horn');
+            this.cars[j]=.0001;this.emit('horn');
             if(this.first<0){
               this.first=j;this.trick=j===1;
               if(!j){this.addHelper(152);this.say('BEV: I GOT YOU, B’Y!',2)}
@@ -391,9 +411,11 @@
         return;
       }
       if(this.phase==='celebrate'){
+        const previous=this.ending;
         this.ending+=dt;
-        this.cars=this.cars.map(y=>y+dt*150);
-        if(this.ending>=1.8)this.phase='won';
+        if(this.id===2)this.cars.forEach((_,i)=>this.advanceCar(i,dt));
+        else if(this.id!==1&&previous<peelAt&&this.ending>=peelAt)this.emit('peel');
+        if(this.ending>=(this.id===1?1.8:1.98))this.phase='won';
         return;
       }
       this.t+=dt;this.left=Math.max(0,this.left-dt);
@@ -418,5 +440,5 @@
       }
     }
   }
-  Object.assign(Snow,{Job,X,Y,cell});
+  Object.assign(Snow,{Job,X,Y,cell,carExit});
 })();

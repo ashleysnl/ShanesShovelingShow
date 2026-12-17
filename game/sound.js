@@ -99,6 +99,8 @@
           for(const d of [0,.23])for(const h of [210,261])n(h,h*.94,.23,'sawtooth',.062,d);break;
         case 'beep':n(920,920,.25,'square',.052);break;
         case 'plow':n(98,32,1.65,'sawtooth',.11);n(520,97,1.7,'noise',.39);break;
+        case 'peel':
+          n(113,215,.31,'sawtooth',.095);n(2500,650,.3,'noise',.18);n(207,76,.28,'triangle',.095,.24);break;
         case 'gust':n(170,1450,1.9,'noise',.25);break;
         case 'crash':n(125,37,.38,'square',.095);n(1800,150,.5,'noise',.43);break;
         case 'steam':n(4100,500,1.15,'noise',.35);break;

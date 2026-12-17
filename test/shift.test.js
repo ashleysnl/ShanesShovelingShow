@@ -196,3 +196,23 @@ test('Cod Rush coaches the first catch and shares a hosted rematch, not a local 
   for(const href of ['file:///Users/name/game.html','http://localhost:8080','http://192.168.1.2:8080'])
     assert.equal(rushCard(45000,a,href).url,'');
 });
+
+test('cars turn out at the curb and accelerate sideways, never downward off the board',()=>{
+  for(const [x,dir] of [[66,-1],[150,1],[108,1]]){
+    const parked=Snow.carExit(x,dir,0),approach=Snow.carExit(x,dir,.7),turn=Snow.carExit(x,dir,1.1);
+    const curb=Snow.carExit(x,dir,1.29),a=Snow.carExit(x,dir,1.49),b=Snow.carExit(x,dir,1.69);
+    assert.equal(parked.y,76);assert.equal(approach.x,x);assert.ok(approach.y>parked.y);
+    assert.ok((turn.x-x)*dir>0);assert.ok(turn.y>261&&turn.y<278);assert.ok(turn.angle*dir<0);
+    assert.equal(curb.y,278);assert.equal(a.y,b.y);assert.ok(a.spray>0&&!b.spray);
+    assert.ok((b.x-a.x)*dir>(a.x-curb.x)*dir);
+    const exit=Snow.carExit(x,dir,1.98);assert.ok(dir===1?exit.x>238:exit.x< -22);
+  }
+});
+test('Bev and Kev peel out once each before the job recap',()=>{
+  const run=newRun('shift','car-exit');run.index=2;
+  const j=new Job(run);j.snow.fill(0);j.foes=[];
+  advance(j,.05);assert.equal(j.phase,'celebrate');
+  advance(j,1.25);assert.equal(j.events.filter(e=>e.type==='peel').length,0);
+  advance(j,.15);assert.equal(j.events.filter(e=>e.type==='peel').length,2);
+  advance(j,.8);assert.equal(j.phase,'won');assert.equal(j.events.filter(e=>e.type==='peel').length,2);
+});
