@@ -583,6 +583,42 @@ function mittenArt(m,reduced){
   kevIcon(kx+escape*Math.max(0,chase*119-17),kY,escape);
   if(t>=1.1&&t<2.55)txt('ME MITTEN!',kx+escape*chase*60,kY+12,7,yellow);
 }
+function baitArt(j,reduced){
+  const a=j.antics,b=a.bait,mark=a.baitMark(j);
+  if(mark){
+    oval(mark.x,mark.y,15,7,'#fae27a55','#ffdb60',1.25);
+    txt('DECOY',mark.x,mark.y+13,6,yellow);
+  }
+  if(!b||b.state==='done')return;
+  if(b.state==='ready'){
+    frosty(b.x,b.y);
+    txt('BAIT',b.x,b.y+10,6,yellow);
+    return;
+  }
+  const t=b.t,dir=b.dir;
+  for(const bin of b.bins){
+    at(bin.x+(bin.hit?dir*5:0),bin.y,.56,bin.hit?dir*.85:0);
+    box(-7,-16,14,16,'#448b72',1,ink,1.5);box(-8,-18,16,4,'#9ee5b9',1,ink,1.3);out();
+  }
+  const glide=clamp(t/.65,0,1),bounce=clamp((t-.65)/.71,0,1);
+  const wx=dir>0?153:63;
+  if(t<1.55){
+    const end=108+dir*87;
+    const x=108+dir*87*glide+(wx-end)*bounce,y=b.y+(275-b.y)*glide+(66-275)*bounce;
+    at(x,y,1,reduced?0:dir*t*7);
+    oval(0,0,8,8,milk,ink,1.2);oval(-3,-2,1,1,ink);oval(3,-2,1,1,ink);
+    path('M0 1L9 2L0 4Z','#ff8a34',ink,.7);out();
+  }
+  if(t>=1.36){
+    box(wx-10,54,20,24,'#ffebb3',1,ink,1.5);
+    txt('DING DONG!',wx,50,6,yellow);
+    txt('WHO IS IT?',wx,91,6,milk);
+  }
+}
+function dabberIcon(x,y){
+  at(x,y,1,-.22);box(-4,-9,8,17,'#ea55c7',2,ink,1.1);
+  box(-4,-11,8,5,'#ffe982',1,ink,1);box(-3,0,6,3,'#ffeeee',1);out();
+}
 function getawayArt(j,reduced){
   const r=j.antics.ride;
   box(0,45,216,257,'#b6d8ee');
@@ -597,10 +633,17 @@ function getawayArt(j,reduced){
   for(const b of r.banks)if(b.y<314&&b.y>46&&!b.hit){
     oval(b.x,b.y,14,7,'#c1e4fb',ink,1.1);oval(b.x-3,b.y-3,11,6,milk);
   }
+  const d=r.dabber;
+  if(d.state==='loose'){
+    txt('DABBER!',d.x,d.y+15,6,yellow);
+    dabberIcon(d.x,d.y);
+    const k=clamp((296-d.y)/118,0,1);
+    gullIcon({x:d.x+65*(1-k),y:Math.max(161,d.y-32),dir:-1,state:'flying'},reduced,'none');
+  }
   nan(219,r.x,'NAN','#f1463a',reduced?0:r.tilt);
   for(const f of j.fx)oval(f.x,f.y,f.r,f.r,f.col);
   txt('NAN’S GETAWAY DRIVER',108,34,9.5,yellow);
-  if(r.t<5)txt('MIND ME MIRRORS!',108,84,9.5,yellow);
+  if(r.t<5)txt(d.state==='loose'?'GET THE DABBER!':d.state==='saved'?'NAN: BINGO! +900':d.state==='stolen'?'THE GULL GOT IT!':'MIND ME MIRRORS!',108,84,9.5,yellow);
   else txt(r.hits===r.banks.length?'ALL SEVEN! +800 BONUS':r.hits+' SNOWBANKS  ·  +'+(r.hits*400),108,84,9.5,yellow);
 }
 function anticsArt(j,reduced){
@@ -720,7 +763,7 @@ function board(canvas,j,prefs,time){
   snowField(j);
   const a=j.plow;
   if(a){
-    const danger=a.boss?[226,217,205][a.stage]:237;
+    const danger=j.plowDanger;
     box(38,danger,140,263-danger,'#f52e3745');
     for(let x=38;x<171;x+=10)line(x,danger,x+5,danger,'#e43d2e',1.8);
     if(a.warning)txt(a.dir===1?'PLOW  → → →':'← ←  REVERSE!',108,287,13,yellow);
@@ -778,6 +821,7 @@ function board(canvas,j,prefs,time){
     const x=a.x+a.dir*(a.boss?54:39);
     for(let i=0;i<6;i++)oval(x+a.dir*i,268-i*2-Math.sin(i+now*16)*2,6-i*.4,5,'#f1fbff');
   }
+  baitArt(j,prefs.reduced);
   for(const f of j.fx)oval(f.x,f.y,f.r,f.r,f.col);
   if(!prefs.reduced){
     const count=35+j.spec.sky*12;

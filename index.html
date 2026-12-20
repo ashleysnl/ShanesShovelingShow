@@ -48,6 +48,7 @@
         <div><small id="livesLabel">Lives</small><b id="lives">♥♥♥</b></div>
       </div>
       <div class="field">
+        <button id="watchReplay" type="button" data-do="watch-replay" hidden>▶ Replay</button>
         <div class="antic-actions">
           <button id="anticAction" type="button" data-do="antic" hidden></button>
           <button id="extraAnticAction" type="button" data-do="extra-antic" hidden></button>
@@ -67,6 +68,12 @@
     <aside class="side right"><small>On the job</small><div id="loadout"></div><div class="rule"></div><small>Controls</small><p>Drag or use <b>WASD / arrows</b> to dig. Stop to throw a snowball. Hold <b>Space</b> to dig in place.</p></aside>
   </section>
   <div id="modal" hidden><section id="panel" role="dialog" aria-modal="true" tabindex="-1" aria-labelledby="heading"></section></div>
+  <div id="replayOverlay" hidden role="dialog" aria-modal="true" aria-labelledby="replayTitle">
+    <div class="replay-card"><small>THE NEIGHBOURHOOD REPLAY</small>
+      <h2 id="replayTitle"></h2><canvas id="replayCanvas" width="216" height="302"></canvas>
+      <button type="button" data-do="skip-replay">Skip replay</button>
+    </div>
+  </div>
   <div id="toast" role="status" hidden></div>
 </main>
 <script src="game/content.js"></script>
@@ -77,6 +84,7 @@
 <script src="game/input.js"></script>
 <script src="game/sound.js"></script>
 <script src="game/art.js"></script>
+<script src="game/replay.js"></script>
 <script src="game/main.js"></script>
 </body>
 </html>

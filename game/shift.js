@@ -73,6 +73,8 @@
     addHelper(x){this.helpers.push({x,y:114,dir:1,mark:null,think:0,task:-1})}
     get blower(){return this.gear.honda>0||(this.id===3&&this.pulls===4)}
     get endless(){return this.run.mode==='endless'}
+    get plowDanger(){return this.plow?.boss?[226,217,205][this.plow.stage]:237}
+    highlight(title){this.replayCue={title}}
     emit(type,value){this.events.push({type,value})}
     say(text,sec=1.35){this.banner=text;this.bannerTime=sec}
     burst(x,y,n=6,col=0){
@@ -312,7 +314,8 @@
         this.burst(blade,261,10,this.gear.revenge?3:0);
         if(this.gear.revenge)this.points+=75;
       }
-      const danger=boss?[226,217,205][a.stage]:237;
+      const danger=this.plowDanger;
+      this.antics.clipBait(this,blade,Math.abs(dt*(boss?[145,200,162][a.stage]:174+difficulty*8)),a.dir);
       if(!a.judged&&Math.abs(a.x-this.p.x)<(boss?49:33)&&this.p.y>danger-14&&this.p.y<=danger&&this.p.move){
         a.close=true;
       }
@@ -382,6 +385,8 @@
       return this.percent===100&&(this.id!==3||this.pulls===4);
     }
     hint(){
+      const bait=this.antics.baitMark(this);
+      if(bait&&Math.hypot(bait.x-this.p.x,bait.y-this.p.y)<58)return 'Build the decoy from above the red line, then back away!';
       if(this.plow?.warning&&this.plow.boss)return ['Wide blade! Get above the red line.','Reverse! Move away from the curb.','Big dump! Get uphill!'][this.plow.stage];
       if(this.plow?.warning)return (this.plow.dir>0?'Plow from the left!':'Reversing from the right!')+' Move up!';
       if(this.ridge)return this.passes?'Cut a lane through the ridge!':this.plow?'Let the plow pass. Stay uphill.':'Clear the last few patches.';

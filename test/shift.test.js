@@ -5,6 +5,7 @@ import '../game/save.js';
 import '../game/arcade.js';
 import '../game/antics.js';
 import '../game/shift.js';
+import '../game/replay.js';
 const {Job,newRun,X,Y,offers,forecast,gear,load,save,classic,dailyDate}=globalThis.Snow;
 const idle={down:false,x:0,y:0};
 function advance(job,seconds,input=idle){
@@ -367,10 +368,71 @@ test('Nan offers a short window to take the wheel; the timed ride steers with ei
       const dx=target-a.ride.x;
       j.step(1/60,point?{down:true,point:true,x:target,y:219}:{down:Math.abs(dx)>1,x:Math.sign(dx),y:0});
     }
-    assert.equal(a.ride.hits,7);assert.equal(j.points,3600);assert.equal(j.phase,'celebrate');
-    advance(j,1.4);assert.equal(j.phase,'won');assert.equal(j.points,3600);
+    const expected=3600+(a.ride.dabber.state==='saved'?900:0);
+    assert.equal(a.ride.hits,7);assert.equal(j.points,expected);assert.equal(j.phase,'celebrate');
+    advance(j,1.4);assert.equal(j.phase,'won');assert.equal(j.points,expected);
   }
   const j=new Job(newRun('shift','nan-no-ride'));
   j.phase='celebrate';advance(j,.35);j.antics.press(j,'honk');advance(j,2);
   assert.equal(j.phase,'won');assert.equal(j.antics.ride,null);
+});
+
+test('plow bait can be set from outside either blade warning and hits three bins and one doorbell',()=>{
+  for(const boss of [false,true]){
+    const run=newRun('shift','decoy');if(boss)run.index=4;
+    const j=new Job(run),a=j.antics;
+    j.nextPass=.6;
+    j.p.x=40;j.p.y=110;
+    advance(j,.1);assert.equal(a.press(j,'bait'),false);
+    assert.equal(j.plow.warning,true);
+    j.p.x=108;j.p.y=j.plowDanger-12;
+    assert.equal(a.extraAction(j),'bait');assert.ok(a.press(j,'bait'));
+    assert.equal(a.press(j,'bait'),false);assert.equal(a.bait.state,'ready');
+    j.p.y=160;
+    advance(j,4.6);
+    assert.ok(a.bait.bins.every(b=>b.hit));assert.equal(a.bait.state,'done');
+    assert.equal(j.points,1600);assert.equal(j.bumps,0);
+    assert.equal(j.replayCue.title,'Local Man Blames Wind');
+    advance(j,1);assert.equal(j.points,1600);
+  }
+  for(const mode of ['rush','bonus']){
+    const j=new Job(newRun(mode,'decoy'));
+    j.plow={warning:true};
+    assert.equal(j.antics.baitMark(j),null);
+  }
+});
+
+test('the bingo dabber can be recovered for chips or stolen if you stay on the wrong side',()=>{
+  for(const catchIt of [true,false]){
+    const j=new Job(newRun('shift','bingo-bag'));
+    j.phase='celebrate';advance(j,.4);j.antics.press(j,'honk');advance(j,.22);
+    assert.ok(j.antics.press(j,'drive'));
+    const r=j.antics.ride;
+    advance(j,2.6);assert.equal(r.dabber.state,'loose');
+    const pts=j.points, hits=r.hits;
+    advance(j,2,{down:true,point:true,x:catchIt?r.dabber.x:174,y:219});
+    assert.equal(r.dabber.state,catchIt?'saved':'stolen');
+    assert.equal(j.replayCue.title,catchIt?'Bingo Dabber Recovered':'Gull Wins at Bingo');
+    assert.equal(j.points-pts,(catchIt?900:0)+(r.hits-hits)*400);
+  }
+});
+
+test('a replay captures the lead-up and aftermath, freezes its frames, and ends after three seconds',()=>{
+  let frame=0,allocations=0;
+  const replay=new Snow.Replay(out=>{
+    if(!out){out={};allocations++}
+    out.frame=frame++;return out;
+  });
+  const first={title:'Local Man Blames Wind'};
+  for(let i=0;i<=43;i++)replay.capture(i*.11,i>=40?first:null);
+  assert.equal(replay.clip.title,first.title);
+  assert.equal(replay.clip.frames.length,30);
+  const frozen=replay.clip.frames.map(f=>f.frame);
+  for(let i=44;i<160;i++)replay.capture(i*.11,first);
+  assert.deepEqual(replay.clip.frames.map(f=>f.frame),frozen);
+  assert.equal(replay.at(0).frame,frozen[0]);assert.equal(replay.at(2.99).frame,frozen.at(-1));
+  assert.equal(replay.at(3),null);assert.ok(allocations<=60);
+  replay.capture(18,{title:'Gull Wins at Bingo'},true);
+  assert.equal(replay.clip.title,'Gull Wins at Bingo');
+  replay.reset();assert.equal(replay.at(0),null);
 });

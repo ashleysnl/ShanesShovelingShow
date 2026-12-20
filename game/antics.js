@@ -8,7 +8,7 @@
       const right=this.rng()<.5;
       this.drift={x:right?166:50,y:129+Math.floor(this.rng()*5)*14};
       this.boot=null;this.bootDone=false;this.gull=null;this.gullDone=false;
-      this.payback=null;this.fishBribes=0;this.mitten=null;
+      this.bait=null;this.payback=null;this.fishBribes=0;this.mitten=null;
       this.ride=null;this.rideOffered=false;this.domino=null;this.honks=0;this.honkUntil=0;this.replyAt=0;this.honkPuff=null;
       this.bowl={x:right?66:150,y:168,state:'ready',pins:[]};
       this.union={x:right?145:71,y:123,state:'quiet',t:0,carrot:null};
@@ -24,6 +24,8 @@
     }
     extraAction(job){
       if(!this.enabled||this.ride)return '';
+      const mark=this.baitMark(job);
+      if(mark&&near(job.p,mark,28)&&!job.stun&&!job.fuss&&!this.bowling)return 'bait';
       if(job.phase==='play'&&this.gull&&!this.gull.shot&&this.fishBribes&&near(job.p,this.gull,48))return 'bribe';
       if(job.phase==='celebrate'&&this.rideOffered&&job.ending<this.rideOfferUntil)return 'drive';
       return '';
@@ -38,12 +40,58 @@
           this.payback={state:'shot',t:0,x:job.p.x,y:job.p.y-10};
           return true;
         case 'bribe': return this.bribe(job);
+        case 'bait':
+          this.bait={...this.baitMark(job),state:'ready',t:0};
+          job.emit('pop');job.say('DECOY’S UP! NOW GET UPHILL.',1.3);
+          return true;
         case 'drive':
-          this.ride={t:0,x:108,tilt:0,hits:0,banks:[85,61,110,151,140,95,64].map((x,i)=>({x,y:279+i*44,hit:false}))};
+          this.ride={t:0,x:108,tilt:0,hits:0,dabber:{state:'held'},banks:[85,61,110,151,140,95,64].map((x,i)=>({x,y:279+i*44,hit:false}))};
           this.honkUntil=job.ending+6.15;
           job.emit('peel');
           return true;
         default: return false;
+      }
+    }
+    baitMark(job){
+      if(!this.enabled||this.bait||job.phase!=='play'||!job.plow?.warning)return null;
+      return {x:108,y:job.plowDanger+5};
+    }
+    clipBait(job,blade,sweep,dir){
+      const b=this.bait;
+      if(b?.state!=='ready'||Math.abs(b.x-blade)>Math.max(10,sweep))return;
+      b.state='rolling';b.t=0;b.dir=dir;
+      b.bins=[0,1,2].map(i=>({x:108+dir*(20+i*27),y:277,hit:false}));
+      job.burst(b.x,b.y-12,21,1);job.emit('pop');
+      job.say('THE HEAD’S LOOSE!',1.1);
+    }
+    stepBait(job,dt){
+      const b=this.bait;
+      if(b?.state!=='rolling')return;
+      const prev=b.t;b.t+=dt;
+      for(const [i,bin] of b.bins.entries()){
+        if(!bin.hit&&b.t>=.24+i*.18){
+          bin.hit=true;job.points+=200;job.burst(bin.x,bin.y,7,1);job.emit('bonk');
+        }
+      }
+      if(prev<1.36&&b.t>=1.36){
+        job.points+=1000;job.emit('honkReply');job.say('KEV’S DOORBELL! +1,600',1.65);
+        job.highlight('Local Man Blames Wind');
+      }
+      if(b.t>=2.45)b.state='done';
+    }
+    stepDabber(job,r,dt){
+      const d=r.dabber;
+      if(d.state==='held'&&r.t>=2.55){
+        Object.assign(d,{state:'loose',x:r.x<108?143:73,y:296});
+        job.emit('pop');
+      }
+      if(d.state!=='loose')return;
+      d.y-=65*dt;
+      if(Math.abs(d.y-219)<19&&Math.abs(d.x-r.x)<23){
+        d.state='saved';job.points+=900;job.burst(d.x,d.y,17,2);job.emit('combo');
+        job.highlight('Bingo Dabber Recovered');
+      }else if(d.y<178){
+        d.state='stolen';job.emit('squawk');job.highlight('Gull Wins at Bingo');
       }
     }
     bribe(job){
@@ -60,7 +108,7 @@
       const prev=m.t;m.t+=dt;
       if(prev<1.1&&m.t>=1.1){
         job.points+=1000;job.emit('squawk');job.burst(m.kx,m.kY-15,12,1);
-        job.say('HE TOOK KEV’S MITTEN! +1,000',2.25);
+        job.say('HE TOOK KEV’S MITTEN! +1,000',2.25);job.highlight('Gull Wanted for Mitten Theft');
       }
     }
     stepPayback(job,dt){
@@ -78,7 +126,7 @@
         k.state='result';k.t=0;
         if(k.nangot){
           job.points+=1800;job.burst(108,81,24,1);job.emit('honkReply');
-          job.say('NOT MY FAULT! +1,800',2);
+          job.say('NOT MY FAULT! +1,800',2);job.highlight('Local Man Blames Wind');
         }else if(near(job.p,{x:k.tx,y:k.ty},14)){
           job.stun=Math.max(.55,job.stun);job.burst(k.tx,k.ty-7,16,1);job.emit('splash');
           job.say('KEV GOT YA! MOVE WHEN HE THROWS.',1.6);
@@ -100,6 +148,7 @@
             b.hit=true;r.hits++;job.points+=400;job.burst(b.x,b.y,14,1);job.emit('bonk');
           }
         }
+        this.stepDabber(job,r,dt);
         if(r.t>=5){
           if(r.hits===r.banks.length){job.points+=800;job.emit('combo')}
           else job.emit('honkReply');
@@ -130,6 +179,7 @@
       }
       if(this.ride)this.drive(job,dt,input);
       if(this.honkPuff)this.honkPuff.t+=dt;
+      this.stepBait(job,dt);
     }
     toss(job){
       const g=this.gull,p=job.p;
@@ -170,7 +220,7 @@
         if(old<at&&d.t>=at)job.emit(type);
       }
       if(old<1.84&&d.t>=1.84){
-        job.points+=1800;job.burst(d.bin.x,279,20,4);job.say('LOOK WHAT YOU STARTED! +1800',1.65);
+        job.points+=1800;job.burst(d.bin.x,279,20,4);job.say('LOOK WHAT YOU STARTED! +1800',1.65);job.highlight('Bins Blame Local Man');
       }
     }
     launch(job){
@@ -198,7 +248,7 @@
       const p=job.p,u=this.union,b=this.bowl;
       if(b.ball)this.roll(job,dt,input);
       this.playDomino(job,dt);
-      this.stepPayback(job,dt);this.stepMitten(job,dt);
+      this.stepPayback(job,dt);this.stepMitten(job,dt);this.stepBait(job,dt);
       for(const bin of b.pins)if(bin.hit)bin.tilt=Math.min(1,(bin.tilt||0)+dt*4);
       if(b.strike)b.extraTime+=dt;
       if(!this.boot&&!this.bootDone&&job.t>=2&&p.move&&!this.bowling&&!job.arcade.riding&&!job.stun&&near(p,this.drift,9)){

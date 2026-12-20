@@ -37,10 +37,18 @@
   const jobLabel=()=>run.mode==='bonus'?'Bonus job':run.mode==='endless'?'Wave '+(run.index+1):'Job '+(run.index+1)+' / 5';
   let run,job,screen='home',back='home',selection=null,shareText='',toastTimer,ready=false;
   let newUnlocks=[],completed=false,previousRecord=0,rushTutorial=false;
-  const controls=new Snow.Controls(board,$('#stick'),escape,()=>screen==='play');
-  const anticKeys={KeyH:'honk',KeyT:'toss',KeyK:'window',KeyB:'bribe',KeyN:'drive'};
+  const replay=new Snow.Replay(canvas=>{
+    if(!canvas){canvas=document.createElement('canvas');canvas.width=216;canvas.height=302}
+    canvas.getContext('2d').drawImage(board,0,0,216,302);
+    return canvas;
+  });
+  const replayOverlay=$('#replayOverlay'),replayContext=$('#replayCanvas').getContext('2d');
+  let replayStart=null,replayTime=0,replayFocus=null;
+  const controls=new Snow.Controls(board,$('#stick'),escape,()=>screen==='play'&&replayStart===null);
+  const anticKeys={KeyH:'honk',KeyT:'toss',KeyK:'window',KeyB:'bribe',KeyN:'drive',KeyV:'bait'};
   window.addEventListener('keydown',e=>{
-    if(e.repeat||e.altKey||e.ctrlKey||e.metaKey||screen!=='play')return;
+    if(e.repeat||e.altKey||e.ctrlKey||e.metaKey||screen!=='play'||replayStart!==null)return;
+    if(e.code==='KeyR'&&replay.clip){e.preventDefault();startReplay();return}
     const action=anticKeys[e.code];
     if(action&&job?.antics.press(job,action))e.preventDefault();
   });
@@ -108,7 +116,7 @@
     return Object.keys(gear).filter(k=>run.gear[k]).map(k=>'<div class="gearline">'+icon(k)+gearName(k,run.gear[k])+'</div>').join('');
   }
   function begin(){
-    job=new Job(run);view('play');acc=0;last=performance.now();
+    replay.reset();replayTime=0;job=new Job(run);view('play');acc=0;last=performance.now();
     const rush=job.arcade.rush;
     play.classList.toggle('rush',rush);
     rushTutorial=rush&&!prefs.rushSeen;
@@ -190,10 +198,27 @@
     if(run.mode==='daily')prefs.days[run.seed]=Math.max(prefs.days[run.seed]||0,run.score);
     persist();newUnlocks=unlocks.filter(u=>!before.includes(u[2])&&prefs.unlocked.includes(u[2])).map(u=>u[4]);
   }
+  function startReplay(){
+    const clip=replay.clip;
+    if(!clip||replayStart!==null)return;
+    replayStart=performance.now();replayFocus=document.activeElement;controls.reset();acc=0;
+    write('#replayTitle',clip.title);
+    replayOverlay.hidden=false;home.inert=play.inert=modal.inert=true;
+    replayOverlay.querySelector('button').focus({preventScroll:true});
+    replayContext.drawImage(clip.frames[0],0,0);
+  }
+  function stopReplay(){
+    if(replayStart===null)return;
+    replayStart=null;replayOverlay.hidden=true;modal.inert=false;
+    home.inert=play.inert=!modal.hidden;controls.reset();last=performance.now();acc=0;
+    if(replayFocus?.isConnected)replayFocus.focus({preventScroll:true});
+    replayFocus=null;
+  }
   function rewards(){
     const a=job.arcade;
     const extras=[a.rounds&&a.rounds+' cod ride'+(a.rounds===1?'':'s'),a.slaps&&a.slaps+' fish slap'+(a.slaps===1?'':'s'),a.banks&&a.banks+' ricochet'+(a.banks===1?'':'s'),a.dodges&&a.dodges+' close shave'+(a.dodges===1?'':'s')].filter(Boolean);
     return (extras.length?'<p class="note">'+extras.join(' · ')+'</p>':'')+
+      (replay.clip?btn('watch-replay','▶ Watch neighbourhood replay'):'')+
       (newUnlocks.length?'<div class="prize">'+icon('star')+'<span>Unlocked · '+newUnlocks.join(' · ')+'</span></div>':'');
 
   }
@@ -270,6 +295,7 @@
       rewards()+btn('again','Run it back','full')+'<div class="duo">'+btn('copy','Copy result')+btn('home','Main menu')+'</div>','home');
   }
   function escape(){
+    if(replayStart!==null){stopReplay();return}
     if(screen==='play')pause();else if(screen==='pause')resume();
     else if(screen==='settings')back==='pause'?pauseFromSettings():goHome();
     else if(['locker','records','brief','summary'].includes(screen))goHome();
@@ -320,6 +346,8 @@
   };
   document.addEventListener('click',e=>{
     const el=e.target.closest('button[data-do]');
+    if(replayStart!==null){if(el?.dataset.do==='skip-replay')stopReplay();return}
+    if(el?.dataset.do==='watch-replay'){startReplay();return}
     if(el?.dataset.do==='antic'||el?.dataset.do==='extra-antic'){
       if(screen==='play'){
         const a=job.antics;
@@ -340,14 +368,16 @@
   });
   window.addEventListener('blur',()=>{if(screen==='play')pause()});
   document.addEventListener('keydown',e=>{
-    if(e.key!=='Tab'||modal.hidden)return;
+    if(e.key!=='Tab')return;
+    if(replayStart!==null){e.preventDefault();replayOverlay.querySelector('button').focus();return}
+    if(modal.hidden)return;
     const nodes=panel.querySelectorAll('button:not(:disabled),input,a,textarea');
     const first=nodes[0],last=nodes[nodes.length-1];
     if(e.shiftKey&&[first,panel].includes(document.activeElement)){e.preventDefault();last?.focus()}
     else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first?.focus()}
   });
   document.addEventListener('visibilitychange',()=>{
-    if(document.hidden){if(screen==='play')pause();audio.suspend()}
+    if(document.hidden){stopReplay();if(screen==='play')pause();audio.suspend()}
   });
   function write(id,value){
     const el=$(id);if(el.textContent!==value)el.textContent=value;
@@ -371,16 +401,17 @@
     }else write('#lives','♥'.repeat(run.lives)+'♡'.repeat(3-run.lives));
     const antics=j.antics,ride=antics.ride;
     const labels={toss:'Toss at gull (T)',honk:antics.honks?'Honk again (H)':'Honk back (H)',
-      window:'Hit Kev’s window (K)',bribe:'Bribe with cod (B)',drive:'Take the wheel (N)'};
+      window:'Hit Kev’s window (K)',bribe:'Bribe with cod (B)',drive:'Take the wheel (N)',bait:'Build decoy (V)'};
     for(const [id,action] of [['#anticAction',antics.action(j)],['#extraAnticAction',antics.extraAction(j)]]){
       const el=$(id);el.hidden=!action;el.dataset.antic=action;
       if(action)write(id,labels[action]);
     }
+    $('#watchReplay').hidden=!replay.clip;
     if(ride){
       write('#timer',Math.max(0,Math.ceil(5-ride.t))+'s');$('#timer').classList.toggle('urgent',ride.t<5);
       write('#goalLabel','Banks');write('#progress',ride.hits+'/'+ride.banks.length);
     }
-    write('#hint',teaching?'':ride?ride.t<5?'Drag left and right or use A/D to clip the snowbanks.':'Nan’s mirrors are still attached. Probably.':
+    write('#hint',teaching?'':ride?ride.t<5?(ride.dabber.state==='loose'?'Steer toward the pink dabber before the gull gets it!':'Drag left and right or use A/D to clip the snowbanks.'):'Nan’s mirrors are still attached. Probably.':
       j.phase==='celebrate'?(antics.extraAction(j)==='drive'?'Nan’s handing you the wheel!':antics.honks===3?j.banner:j.spec.win):j.hint());
     write('#meterName',heat?'Heat':'Stamina');write('#snowball',j.charge>=3?'● READY':'○'.repeat(3-j.charge)+'●'.repeat(j.charge));
     $('#power').style.transform='scaleX('+(heat?Math.min(1,j.heat):j.stamina)+')';
@@ -404,16 +435,23 @@
   let last=performance.now(),acc=0,lastTitle=0;
   function frame(ms){
     const elapsed=Math.max(0,Math.min(.12,(ms-last)/1000));last=ms;
-    if(screen==='play'){
+    if(replayStart!==null){
+      const shot=replay.at((ms-replayStart)/1000);
+      if(shot)replayContext.drawImage(shot,0,0);
+      else if(ms>=replayStart)stopReplay();
+    }else if(screen==='play'){
       acc+=elapsed;
       while(acc>=1/60){
-        job.step(1/60,controls.read());acc-=1/60;
+        job.step(1/60,controls.read());acc-=1/60;replayTime+=1/60;
       }
       for(const event of job.events)audio.play(event.type,event.value);
       job.events.length=0;
       if(job.phase==='play')audio.tick(job.id===4,job.arcade.riding>0);
       paint();
-      if(job.phase==='won'||job.phase==='lost')finish();
+      const ending=job.phase==='won'||job.phase==='lost';
+      replay.capture(replayTime,job.replayCue,ending);
+      $('#watchReplay').hidden=!replay.clip;
+      if(ending)finish();
     }else if((screen==='home'||screen==='locker'||!job)&&ms-lastTitle>=33&&ready){
       lastTitle=ms;
       art.title($('#hero'),ms/1000,prefs);

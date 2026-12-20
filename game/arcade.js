@@ -94,7 +94,7 @@
         this.pinballs.push({x:f.x,y:f.y,vx:Math.cos(aim)*260,vy:Math.sin(aim)*260,t:1.08,spin:0});
         if(bank){
           this.banks++;j.points+=1250;
-          j.say('SNOWMAN PINBALL!',1.25);j.emit('bank');
+          j.say('SNOWMAN PINBALL!',1.25);j.emit('bank');j.highlight('Snowmen Deny Falling Over');
         }
         this.slaps++;
         this.popup(f.x,f.y-20,bank?'BANK! +3,500':'SLAP! +2,250','#ffdb4e',true);

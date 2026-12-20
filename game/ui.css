@@ -166,3 +166,11 @@ textarea{width:100%;height:95px;border-radius:10px;background:#081a31;color:var(
 .antic-actions{position:absolute;z-index:2;right:.4rem;top:.4rem;display:grid;gap:.25rem;justify-items:end;pointer-events:none}
 .antic-actions button:not([hidden]){pointer-events:auto;min-height:44px;padding:.4rem .65rem;border:2px solid #ffe37a;background:#102d4af2;color:#fff0a8;border-radius:.6rem;font-size:.8rem;font-weight:900;touch-action:manipulation;box-shadow:0 2px 7px #07162699}
 .antic-actions button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+
+#watchReplay:not([hidden]){position:absolute;z-index:2;left:.4rem;top:.4rem;min-height:44px;padding:0 .55rem;border:2px solid #c3edff;border-radius:.55rem;background:#102d4af2;color:#e3f8ff;font-size:.78rem;font-weight:900}
+#replayOverlay:not([hidden]){position:absolute;inset:0;z-index:8;display:grid;place-items:center;padding:12px;background:#03172ce8;overscroll-behavior:contain}
+.replay-card{max-width:100%;display:grid;justify-items:center;gap:.4rem;text-align:center}
+.replay-card small{color:#ffdb63;font-weight:900;letter-spacing:.12em}
+.replay-card h2{font-size:clamp(1rem,5vw,1.55rem);margin:0}
+#replayCanvas{display:block;max-width:85vw;max-height:calc(100dvh - 155px);height:auto;aspect-ratio:216/302;border:2px solid #a5e9ff;border-radius:.6rem;background:#0d2d4c}
+.replay-card button{min-height:44px;padding:.4rem 1rem;border-radius:.5rem;background:#ffe17d;color:#17324b;border:1px solid #fff0aa;font-weight:850}

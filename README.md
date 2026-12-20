@@ -34,6 +34,10 @@ Use P or Escape to pause. Settings includes separate music and effects levels, m
 - **Gull Protection Racket:** Catch a golden cod to earn a bribe without giving up progress toward Cod Mode. When the boot thief comes within range, tap **Bribe with cod** or press **B**. It drops the boot and goes after Kev’s mitten instead. The normal toss still works.
 - **Nan’s Getaway Driver:** After your first honk and Nan’s reply, tap **Take the wheel** or press **N**. Drag left/right or use A/D or the arrows to hit snowbanks during the five-second getaway. There’s a bonus for getting all seven. Prefer the three-honk gag? Keep pressing **H** instead.
 
+- **Plow Bait:** When the warning appears, get near the yellow **DECOY** marker without crossing the red line. Tap **Build decoy** or press **V**, then get uphill. The plow sends the head through three bins and into Kev’s doorbell.
+- **Nan’s Bingo Bag:** During the getaway, keep an eye out for the pink dabber. Steer over it before the gull steals it to earn a bingo-chip bonus.
+- **The Neighbourhood Replay:** After a highlight, tap **Replay** (or press **R** while playing) to watch a three-second clip. It only plays if you ask, freezes the gameplay clock while you watch, and can be skipped with a tap or Escape.
+
 These are optional in a shift, Daily Storm or Endless; Cod Rush and the ridge bonus keep their own rules.
 
 ### The Honda
