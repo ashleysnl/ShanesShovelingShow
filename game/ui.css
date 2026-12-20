@@ -163,5 +163,6 @@ textarea{width:100%;height:95px;border-radius:10px;background:#081a31;color:var(
 }
 
 .field{position:relative}
-#anticAction:not([hidden]){position:absolute;z-index:2;right:.4rem;top:.4rem;min-height:44px;padding:.4rem .65rem;border:2px solid #ffe37a;background:#102d4af2;color:#fff0a8;border-radius:.6rem;font-size:.8rem;font-weight:900;touch-action:manipulation;box-shadow:0 2px 7px #07162699}
-#anticAction:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.antic-actions{position:absolute;z-index:2;right:.4rem;top:.4rem;display:grid;gap:.25rem;justify-items:end;pointer-events:none}
+.antic-actions button:not([hidden]){pointer-events:auto;min-height:44px;padding:.4rem .65rem;border:2px solid #ffe37a;background:#102d4af2;color:#fff0a8;border-radius:.6rem;font-size:.8rem;font-weight:900;touch-action:manipulation;box-shadow:0 2px 7px #07162699}
+.antic-actions button:focus-visible{outline:3px solid #fff;outline-offset:2px}

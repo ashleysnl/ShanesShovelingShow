@@ -30,6 +30,10 @@ Use P or Escape to pause. Settings includes separate music and effects levels, m
 - **Gull Heist:** Take too long to retrieve the boot and a gull grabs it. Get close and tap **Toss at gull** (or press **T**). A miss makes it perch on a bin; get closer and try again.
 - **One More Honk:** As Nan leaves Bingo, tap **Honk back** (or press **H**). One honk gets a reply; three get the big one.
 
+- **Kev’s Payback:** On Nan’s first job, charge a snowball and get close to Kev’s window on the right. Tap **Hit Kev’s window** or press **K**. Duck his bucket, or stand on the **BAIT HERE** marker so Nan’s windshield and wipers send the slush right back.
+- **Gull Protection Racket:** Catch a golden cod to earn a bribe without giving up progress toward Cod Mode. When the boot thief comes within range, tap **Bribe with cod** or press **B**. It drops the boot and goes after Kev’s mitten instead. The normal toss still works.
+- **Nan’s Getaway Driver:** After your first honk and Nan’s reply, tap **Take the wheel** or press **N**. Drag left/right or use A/D or the arrows to hit snowbanks during the five-second getaway. There’s a bonus for getting all seven. Prefer the three-honk gag? Keep pressing **H** instead.
+
 These are optional in a shift, Daily Storm or Endless; Cod Rush and the ridge bonus keep their own rules.
 
 ### The Honda

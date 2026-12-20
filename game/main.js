@@ -38,12 +38,11 @@
   let run,job,screen='home',back='home',selection=null,shareText='',toastTimer,ready=false;
   let newUnlocks=[],completed=false,previousRecord=0,rushTutorial=false;
   const controls=new Snow.Controls(board,$('#stick'),escape,()=>screen==='play');
+  const anticKeys={KeyH:'honk',KeyT:'toss',KeyK:'window',KeyB:'bribe',KeyN:'drive'};
   window.addEventListener('keydown',e=>{
     if(e.repeat||e.altKey||e.ctrlKey||e.metaKey||screen!=='play')return;
-    const a=job?.antics.action(job);
-    if((a==='honk'&&e.code==='KeyH')||(a==='toss'&&e.code==='KeyT')){
-      e.preventDefault();job.antics.press(job);
-    }
+    const action=anticKeys[e.code];
+    if(action&&job?.antics.press(job,action))e.preventDefault();
   });
   function persist(){
     if(!Snow.save(prefs))toast('Storage unavailable. Progress lasts for this visit.');
@@ -321,7 +320,14 @@
   };
   document.addEventListener('click',e=>{
     const el=e.target.closest('button[data-do]');
-    if(el?.dataset.do==='antic'){if(screen==='play')job.antics.press(job);return}
+    if(el?.dataset.do==='antic'||el?.dataset.do==='extra-antic'){
+      if(screen==='play'){
+        const a=job.antics;
+        const current=el.dataset.do==='antic'?a.action(job):a.extraAction(job);
+        if(current&&current===el.dataset.antic)a.press(job,current);
+      }
+      return;
+    }
     if(!el||el.disabled)return;
     audio.unlock();audio.play('tap');actions[el.dataset.do]?.(el.dataset.value,el);
   });
@@ -363,10 +369,19 @@
       write('#livesLabel',next?'Target':'Best');
       write('#lives',num(next?next[0]:Math.max(previousRecord,j.points)));
     }else write('#lives','♥'.repeat(run.lives)+'♡'.repeat(3-run.lives));
-    const action=j.antics.action(j);
-    $('#anticAction').hidden=!action;
-    if(action)write('#anticAction',action==='toss'?'Toss at gull (T)':j.antics.honks?'Honk again (H)':'Honk back (H)');
-    write('#hint',teaching?'':j.phase==='celebrate'?(j.antics.honks===3?j.banner:j.spec.win):j.hint());
+    const antics=j.antics,ride=antics.ride;
+    const labels={toss:'Toss at gull (T)',honk:antics.honks?'Honk again (H)':'Honk back (H)',
+      window:'Hit Kev’s window (K)',bribe:'Bribe with cod (B)',drive:'Take the wheel (N)'};
+    for(const [id,action] of [['#anticAction',antics.action(j)],['#extraAnticAction',antics.extraAction(j)]]){
+      const el=$(id);el.hidden=!action;el.dataset.antic=action;
+      if(action)write(id,labels[action]);
+    }
+    if(ride){
+      write('#timer',Math.max(0,Math.ceil(5-ride.t))+'s');$('#timer').classList.toggle('urgent',ride.t<5);
+      write('#goalLabel','Banks');write('#progress',ride.hits+'/'+ride.banks.length);
+    }
+    write('#hint',teaching?'':ride?ride.t<5?'Drag left and right or use A/D to clip the snowbanks.':'Nan’s mirrors are still attached. Probably.':
+      j.phase==='celebrate'?(antics.extraAction(j)==='drive'?'Nan’s handing you the wheel!':antics.honks===3?j.banner:j.spec.win):j.hint());
     write('#meterName',heat?'Heat':'Stamina');write('#snowball',j.charge>=3?'● READY':'○'.repeat(3-j.charge)+'●'.repeat(j.charge));
     $('#power').style.transform='scaleX('+(heat?Math.min(1,j.heat):j.stamina)+')';
     $('#power').style.background=heat?j.heat>.58?'#ff7657':'#ffcd53':'#62debe';

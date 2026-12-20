@@ -370,7 +370,7 @@
             }
           }
         }
-        if(this.first===1&&this.t>=this.nextQuip){this.nextQuip=this.t+6;this.say('KEV: I’D USE A SHOVEL.')}
+        if(this.first===1&&this.t>=this.nextQuip&&!(this.antics.mitten?.t<3.5)){this.nextQuip=this.t+6;this.say('KEV: I’D USE A SHOVEL.')}
         return this.cars.every(Boolean);
       }
       if(this.ridge){
@@ -418,9 +418,9 @@
       if(this.phase==='celebrate'){
         const previous=this.ending;
         this.ending+=dt;
-        this.antics.celebrate(this,dt);
+        this.antics.celebrate(this,dt,input);
         if(this.id===2)this.cars.forEach((_,i)=>this.advanceCar(i,dt));
-        else if(this.id!==1&&previous<peelAt&&this.ending>=peelAt)this.emit('peel');
+        else if(this.id!==1&&!this.antics.ride&&previous<peelAt&&this.ending>=peelAt)this.emit('peel');
         if(this.ending>=Math.max(this.id===1?1.8:1.98,this.antics.honkUntil))this.phase='won';
         return;
       }

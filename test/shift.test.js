@@ -305,3 +305,72 @@ test('Nan answers the first honk and her third blast flattens only the nearest s
   assert.equal(j.hits,0);
   advance(j,2);assert.equal(j.phase,'won');
 });
+
+test('Kev’s window spends a snowball; baiting at Nan’s car pays once and triggers the wipers',()=>{
+  const j=new Job(newRun('shift','payback')),a=j.antics;
+  j.p.x=153;j.p.y=109;j.charge=2;
+  assert.equal(a.press(j,'window'),false);
+  j.charge=3;
+  assert.equal(a.action(j),'window');assert.ok(a.press(j,'window'));assert.equal(j.charge,0);
+  assert.equal(a.press(j,'window'),false);
+  advance(j,.4);assert.equal(a.payback.state,'windup');
+  j.p.x=108;j.p.y=113;
+  const points=j.points;
+  advance(j,2);
+  assert.equal(a.payback.nangot,true);assert.match(j.banner,/NOT MY FAULT/);
+  assert.equal(j.points-points,1800);
+  assert.equal(j.events.filter(e=>e.type==='honkReply').length,1);
+  advance(j,1.3);assert.equal(a.payback.state,'done');assert.equal(j.points-points,1800);
+});
+
+test('Kev telegraphs the throw so moving off the target earns a dodge, while standing still gets splashed',()=>{
+  for(const dodge of [false,true]){
+    const j=new Job(newRun('shift','payback')),a=j.antics;
+    j.p.x=153;j.p.y=110;j.charge=3;a.press(j,'window');
+    advance(j,1.95);assert.equal(a.payback.state,'splash');
+    if(dodge)j.p.y=153;
+    advance(j,.42);
+    assert.equal(j.points,dodge?300:0);
+    assert.equal(j.stun>0,!dodge);
+  }
+});
+
+test('the gull accepts a cod nearby without spending Cod Mode progress, drops the boot and swaps it for a mitten',()=>{
+  const j=new Job(newRun('shift','gull-bribe')),a=j.antics;
+  a.boot={x:151,y:171,age:2,dug:0};
+  a.gull={x:151,y:159,baseline:159,t:0,dir:1,state:'perched',shot:null};
+  j.p.x=40;j.p.y=245;
+  j.arcade.catch(j,{x:40,y:245});
+  assert.equal(a.extraAction(j),'');assert.equal(a.press(j,'bribe'),false);
+  j.p.x=142;j.p.y=165;
+  assert.equal(a.action(j),'toss');assert.equal(a.extraAction(j),'bribe');
+  assert.ok(a.press(j,'bribe'));assert.equal(a.gull,null);assert.equal(a.fishBribes,0);
+  assert.equal(j.arcade.total,1);assert.equal(a.boot.x,151);
+  const before=j.points;
+  advance(j,1.2);
+  assert.equal(j.points-before,1000);assert.match(j.banner,/MITTEN/);
+  advance(j,1);assert.equal(j.points-before,1000);
+  go(j,a.boot.x,a.boot.y,.45);assert.ok(a.bootDone);
+});
+
+test('Nan offers a short window to take the wheel; the timed ride steers with either control and awards banks once',()=>{
+  for(const point of [false,true]){
+    const j=new Job(newRun('shift','nan-ride')),a=j.antics;
+    j.phase='celebrate';advance(j,.35);
+    assert.equal(a.press(j,'drive'),false);
+    assert.ok(a.press(j,'honk'));advance(j,.2);
+    assert.equal(a.extraAction(j),'drive');assert.ok(a.press(j,'drive'));assert.equal(a.action(j),'');
+    advance(j,.1,point?{down:true,point:true,x:45,y:219}:{down:true,x:-1,y:0});
+    assert.ok(a.ride.x<105);
+    while(a.ride.t<5.01){
+      const target=a.ride.banks.find(b=>!b.hit&&b.y>=202)?.x??108;
+      const dx=target-a.ride.x;
+      j.step(1/60,point?{down:true,point:true,x:target,y:219}:{down:Math.abs(dx)>1,x:Math.sign(dx),y:0});
+    }
+    assert.equal(a.ride.hits,7);assert.equal(j.points,3600);assert.equal(j.phase,'celebrate');
+    advance(j,1.4);assert.equal(j.phase,'won');assert.equal(j.points,3600);
+  }
+  const j=new Job(newRun('shift','nan-no-ride'));
+  j.phase='celebrate';advance(j,.35);j.antics.press(j,'honk');advance(j,2);
+  assert.equal(j.phase,'won');assert.equal(j.antics.ride,null);
+});

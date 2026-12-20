@@ -75,6 +75,7 @@
     }
     catch(j,fish){
       this.total++;
+      if(j.antics.enabled)j.antics.fishBribes=1;
       const count=(this.total-1)%3+1;
       const points=250*count;
       j.points+=points;

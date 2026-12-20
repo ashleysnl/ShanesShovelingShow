@@ -8,23 +8,102 @@
       const right=this.rng()<.5;
       this.drift={x:right?166:50,y:129+Math.floor(this.rng()*5)*14};
       this.boot=null;this.bootDone=false;this.gull=null;this.gullDone=false;
-      this.domino=null;this.honks=0;this.honkUntil=0;this.replyAt=0;this.honkPuff=null;
+      this.payback=null;this.fishBribes=0;this.mitten=null;
+      this.ride=null;this.rideOffered=false;this.domino=null;this.honks=0;this.honkUntil=0;this.replyAt=0;this.honkPuff=null;
       this.bowl={x:right?66:150,y:168,state:'ready',pins:[]};
       this.union={x:right?145:71,y:123,state:'quiet',t:0,carrot:null};
     }
     get sock(){return !!this.boot&&!this.bootDone}
     get bowling(){return !!this.bowl.ball||!!this.domino&&this.domino.t<.68}
     action(job){
-      if(!this.enabled)return '';
+      if(!this.enabled||this.ride)return '';
       if(job.phase==='celebrate'&&job.id===0&&this.honks<3&&job.ending>=.27&&job.ending<Math.max(1.92,this.honkUntil-.12))return 'honk';
       if(job.phase==='play'&&this.gull&&!this.gull.shot)return 'toss';
+      if(job.phase==='play'&&job.id===0&&!this.payback&&!this.bowling&&!job.arcade.riding&&!job.stun&&job.charge>=3&&near(job.p,{x:153,y:100},35))return 'window';
       return '';
     }
-    press(job){
-      switch(this.action(job)){
+    extraAction(job){
+      if(!this.enabled||this.ride)return '';
+      if(job.phase==='play'&&this.gull&&!this.gull.shot&&this.fishBribes&&near(job.p,this.gull,48))return 'bribe';
+      if(job.phase==='celebrate'&&this.rideOffered&&job.ending<this.rideOfferUntil)return 'drive';
+      return '';
+    }
+    press(job,action=this.action(job)){
+      if(!action||(action!==this.action(job)&&action!==this.extraAction(job)))return false;
+      switch(action){
         case 'honk': return this.honk(job);
         case 'toss': return this.toss(job);
+        case 'window':
+          job.charge=0;job.throwTime=.27;job.p.dir=1;job.emit('throw');
+          this.payback={state:'shot',t:0,x:job.p.x,y:job.p.y-10};
+          return true;
+        case 'bribe': return this.bribe(job);
+        case 'drive':
+          this.ride={t:0,x:108,tilt:0,hits:0,banks:[85,61,110,151,140,95,64].map((x,i)=>({x,y:279+i*44,hit:false}))};
+          this.honkUntil=job.ending+6.15;
+          job.emit('peel');
+          return true;
         default: return false;
+      }
+    }
+    bribe(job){
+      const g=this.gull,b=this.boot,p=job.p,kx=g.x<108?64:152;
+      this.fishBribes--;this.gull=null;this.gullDone=true;
+      this.mitten={t:0,x:g.x,y:g.y,kx,kY:111,px:p.x,py:p.y-12};
+      b.x=g.x;b.y=clamp(g.y+13,105,230);b.dug=0;
+      job.throwTime=.27;job.emit('throw');job.say('PAY THE GULL IN COD!',1.3);
+      return true;
+    }
+    stepMitten(job,dt){
+      const m=this.mitten;
+      if(!m||m.t>=3.5)return;
+      const prev=m.t;m.t+=dt;
+      if(prev<1.1&&m.t>=1.1){
+        job.points+=1000;job.emit('squawk');job.burst(m.kx,m.kY-15,12,1);
+        job.say('HE TOOK KEV’S MITTEN! +1,000',2.25);
+      }
+    }
+    stepPayback(job,dt){
+      const k=this.payback;
+      if(!k||k.state==='done')return;
+      k.t+=dt;
+      if(k.state==='shot'&&k.t>=.36){
+        k.state='windup';k.t=0;job.emit('pop');
+        job.say('KEV’S PAYBACK! BAIT HIM AT NAN’S CAR.',2);
+      }else if(k.state==='windup'&&k.t>=1.55){
+        k.state='splash';k.t=0;k.tx=job.p.x;k.ty=job.p.y;
+        k.nangot=near(job.p,{x:108,y:113},19);
+        job.emit('throw');
+      }else if(k.state==='splash'&&k.t>=.32){
+        k.state='result';k.t=0;
+        if(k.nangot){
+          job.points+=1800;job.burst(108,81,24,1);job.emit('honkReply');
+          job.say('NOT MY FAULT! +1,800',2);
+        }else if(near(job.p,{x:k.tx,y:k.ty},14)){
+          job.stun=Math.max(.55,job.stun);job.burst(k.tx,k.ty-7,16,1);job.emit('splash');
+          job.say('KEV GOT YA! MOVE WHEN HE THROWS.',1.6);
+        }else{
+          job.points+=300;job.burst(k.tx,k.ty,13,1);job.emit('dodge');
+          job.say('BUCKET DODGED! +300',1.65);
+        }
+      }else if(k.state==='result'&&k.t>=1.2)k.state='done';
+    }
+    drive(job,dt,input){
+      const r=this.ride,prior=r.t;
+      r.t+=dt;
+      if(prior<5){
+        const dx=input.down?(input.point?clamp((input.x-r.x)/14,-1,1):input.x):0;
+        r.x=clamp(r.x+dx*114*dt,45,171);r.tilt+=(dx*.24-r.tilt)*Math.min(1,dt*12);
+        for(const b of r.banks){
+          b.y-=dt*79;
+          if(!b.hit&&Math.abs(b.y-219)<17&&Math.abs(r.x-b.x)<22){
+            b.hit=true;r.hits++;job.points+=400;job.burst(b.x,b.y,14,1);job.emit('bonk');
+          }
+        }
+        if(r.t>=5){
+          if(r.hits===r.banks.length){job.points+=800;job.emit('combo')}
+          else job.emit('honkReply');
+        }
       }
     }
     honk(job){
@@ -40,8 +119,16 @@
       }
       return true;
     }
-    celebrate(job,dt){
-      if(this.replyAt&&job.ending>=this.replyAt){this.replyAt=0;job.emit('honkReply')}
+    celebrate(job,dt,input){
+      if(this.replyAt&&job.ending>=this.replyAt){
+        this.replyAt=0;job.emit('honkReply');
+        if(this.honks===1){
+          this.rideOffered=true;
+          this.rideOfferUntil=job.ending+1.2;
+          this.honkUntil=Math.max(this.honkUntil,this.rideOfferUntil+.05);
+        }
+      }
+      if(this.ride)this.drive(job,dt,input);
       if(this.honkPuff)this.honkPuff.t+=dt;
     }
     toss(job){
@@ -111,6 +198,7 @@
       const p=job.p,u=this.union,b=this.bowl;
       if(b.ball)this.roll(job,dt,input);
       this.playDomino(job,dt);
+      this.stepPayback(job,dt);this.stepMitten(job,dt);
       for(const bin of b.pins)if(bin.hit)bin.tilt=Math.min(1,(bin.tilt||0)+dt*4);
       if(b.strike)b.extraTime+=dt;
       if(!this.boot&&!this.bootDone&&job.t>=2&&p.move&&!this.bowling&&!job.arcade.riding&&!job.stun&&near(p,this.drift,9)){
@@ -193,6 +281,9 @@
       if(!this.enabled)return '';
       if(this.domino&&this.domino.t<2.4)return 'Uh oh. Kev saw that.';
       if(this.bowling)return this.bowl.strike?'Clip the outside edge of the blue bin for a bank shot.':'Steer the snowball left and right!';
+      if(this.payback?.state==='windup')return 'Stand by Nan’s marker to bait Kev, or get ready to dodge.';
+      if(this.payback?.state==='splash')return 'Move! Incoming bucket.';
+      if(this.gull&&this.fishBribes)return 'Get close. Bribe with a cod, or toss a snowball.';
       if(this.gull)return this.gull.state==='perched'?'Get close to the bin, then toss again.':'Stay close to the gull and toss ahead of it.';
       if(this.sock)return 'One sock! Follow the boot marker and dig.';
       if(this.union.state==='carried')return 'Bring the carrot to the picket line.';
